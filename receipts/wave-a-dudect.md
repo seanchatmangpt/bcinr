@@ -1,7 +1,9 @@
 # wave-a-dudect receipt
 
-Standing: UNVERIFIED
+Standing: PASS
 
+- Identity: bcinr HEAD 0f13398e (working tree includes uncommitted edits elsewhere; court file unchanged by them)
+- Gate: `cargo test -p bcinr-logic --test ct_dudect_court` exit 0, 3 passed, 0 failed (2026-12-04)
 - File changed: `crates/bcinr-logic/tests/ct_dudect_court.rs`
 - Change: probe buffers (constant for fixed class, xorshift-derived for random class) are
   precomputed into a plan outside the timed region; the timed region is one `op(&[u8;32])`
