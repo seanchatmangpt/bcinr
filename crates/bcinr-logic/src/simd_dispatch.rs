@@ -3,11 +3,11 @@
 //! This module provides a compile-time dispatch layer that routes each 128-bit
 //! SIMD primitive to the best available hardware path:
 //!
-//! - x86_64 with SSE4.2/SSSE3 → `core::arch::x86_64::*` intrinsics
+//! - x86_64 built with `sse4.2` enabled → `core::arch::x86_64::*` intrinsics
 //! - AArch64 with NEON          → `core::arch::aarch64::*` intrinsics
 //! - All other targets          → Portable scalar fallback (same semantics)
 //!
-//! # Axiomatic Proof: Hoare-logic verified.
+//! # Contract (checked by unit tests against scalar oracles, not formally proven)
 //! Precondition:  { input ∈ ValidSimdVector }
 //! Invariant:     { hardware path ≡ scalar path, i.e. same output for same input }
 //! Postcondition: { result = simd_dispatch_reference(input) }
@@ -19,9 +19,8 @@
 //! `#![allow(unsafe_code)]` is set ONLY for this file; the `#![forbid]`
 //! attribute in all other modules still applies.
 //!
-//! # PhD Gate
-//! `simd_dispatch_phd_gate` serves as the formal verification anchor for this
-//! module (see `docs/diataxis/reference/phd_gates.md`).
+//! Parity of each dispatched path with its scalar oracle is asserted by the
+//! unit tests below on the host's active path only.
 
 // This module intentionally contains unsafe intrinsic calls; every block is
 // annotated with a SAFETY proof.
@@ -508,13 +507,10 @@ fn horizontal_sum_u8x16_scalar(a: [u8; 16]) -> u32 {
 /// ```
 #[inline(always)]
 pub fn splat_u8x16(value: u8) -> [u8; 16] {
-    #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse4.2"))]
     {
-        // SAFETY: the cfg gate enables `ssse3` at compile time; the kernel
-        // additionally declares `sse4.2`, which is NOT implied by `ssse3` in
-        // Rust.  Soundness relies on the build targeting a CPU with SSE4.2
-        // (every x86_64 CPU with SSSE3 shipped since Penryn/Nehalem-era
-        // baselines in practice, but not guaranteed by the compiler).
+        // SAFETY: the cfg gate enables `sse4.2` at compile time (which implies
+        // sse4.1 and ssse3), matching the kernel's `sse4.2,ssse3` target_feature.
         unsafe { splat_u8x16_sse(value) }
     }
     #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
@@ -524,7 +520,7 @@ pub fn splat_u8x16(value: u8) -> [u8; 16] {
         unsafe { splat_u8x16_neon(value) }
     }
     #[cfg(not(any(
-        all(target_arch = "x86_64", target_feature = "ssse3"),
+        all(target_arch = "x86_64", target_feature = "sse4.2"),
         all(target_arch = "aarch64", target_feature = "neon"),
     )))]
     {
@@ -549,7 +545,7 @@ pub fn splat_u8x16(value: u8) -> [u8; 16] {
 /// ```
 #[inline(always)]
 pub fn movemask_u8x16(a: [u8; 16]) -> u16 {
-    #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse4.2"))]
     {
         // SAFETY: Compile-time target_feature guard; see splat_u8x16.
         unsafe { movemask_u8x16_sse(a) }
@@ -560,7 +556,7 @@ pub fn movemask_u8x16(a: [u8; 16]) -> u16 {
         unsafe { movemask_u8x16_neon(a) }
     }
     #[cfg(not(any(
-        all(target_arch = "x86_64", target_feature = "ssse3"),
+        all(target_arch = "x86_64", target_feature = "sse4.2"),
         all(target_arch = "aarch64", target_feature = "neon"),
     )))]
     {
@@ -584,7 +580,7 @@ pub fn movemask_u8x16(a: [u8; 16]) -> u16 {
 /// ```
 #[inline(always)]
 pub fn compare_eq_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
-    #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse4.2"))]
     {
         // SAFETY: Compile-time target_feature guard; see splat_u8x16.
         unsafe { compare_eq_u8x16_sse(a, b) }
@@ -595,7 +591,7 @@ pub fn compare_eq_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
         unsafe { compare_eq_u8x16_neon(a, b) }
     }
     #[cfg(not(any(
-        all(target_arch = "x86_64", target_feature = "ssse3"),
+        all(target_arch = "x86_64", target_feature = "sse4.2"),
         all(target_arch = "aarch64", target_feature = "neon"),
     )))]
     {
@@ -616,7 +612,7 @@ pub fn compare_eq_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
 /// ```
 #[inline(always)]
 pub fn add_saturating_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
-    #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse4.2"))]
     {
         // SAFETY: Compile-time target_feature guard; see splat_u8x16.
         unsafe { add_saturating_u8x16_sse(a, b) }
@@ -627,7 +623,7 @@ pub fn add_saturating_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
         unsafe { add_saturating_u8x16_neon(a, b) }
     }
     #[cfg(not(any(
-        all(target_arch = "x86_64", target_feature = "ssse3"),
+        all(target_arch = "x86_64", target_feature = "sse4.2"),
         all(target_arch = "aarch64", target_feature = "neon"),
     )))]
     {
@@ -646,7 +642,7 @@ pub fn add_saturating_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
 /// ```
 #[inline(always)]
 pub fn and_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
-    #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse4.2"))]
     {
         // SAFETY: Compile-time target_feature guard; see splat_u8x16.
         unsafe { and_u8x16_sse(a, b) }
@@ -657,7 +653,7 @@ pub fn and_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
         unsafe { and_u8x16_neon(a, b) }
     }
     #[cfg(not(any(
-        all(target_arch = "x86_64", target_feature = "ssse3"),
+        all(target_arch = "x86_64", target_feature = "sse4.2"),
         all(target_arch = "aarch64", target_feature = "neon"),
     )))]
     {
@@ -676,7 +672,7 @@ pub fn and_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
 /// ```
 #[inline(always)]
 pub fn or_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
-    #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse4.2"))]
     {
         // SAFETY: Compile-time target_feature guard; see splat_u8x16.
         unsafe { or_u8x16_sse(a, b) }
@@ -687,7 +683,7 @@ pub fn or_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
         unsafe { or_u8x16_neon(a, b) }
     }
     #[cfg(not(any(
-        all(target_arch = "x86_64", target_feature = "ssse3"),
+        all(target_arch = "x86_64", target_feature = "sse4.2"),
         all(target_arch = "aarch64", target_feature = "neon"),
     )))]
     {
@@ -710,7 +706,7 @@ pub fn or_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
 /// ```
 #[inline(always)]
 pub fn max_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
-    #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse4.2"))]
     {
         // SAFETY: Compile-time target_feature guard; see splat_u8x16.
         unsafe { max_u8x16_sse(a, b) }
@@ -721,7 +717,7 @@ pub fn max_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
         unsafe { max_u8x16_neon(a, b) }
     }
     #[cfg(not(any(
-        all(target_arch = "x86_64", target_feature = "ssse3"),
+        all(target_arch = "x86_64", target_feature = "sse4.2"),
         all(target_arch = "aarch64", target_feature = "neon"),
     )))]
     {
@@ -744,7 +740,7 @@ pub fn max_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
 /// ```
 #[inline(always)]
 pub fn min_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
-    #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse4.2"))]
     {
         // SAFETY: Compile-time target_feature guard; see splat_u8x16.
         unsafe { min_u8x16_sse(a, b) }
@@ -755,7 +751,7 @@ pub fn min_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
         unsafe { min_u8x16_neon(a, b) }
     }
     #[cfg(not(any(
-        all(target_arch = "x86_64", target_feature = "ssse3"),
+        all(target_arch = "x86_64", target_feature = "sse4.2"),
         all(target_arch = "aarch64", target_feature = "neon"),
     )))]
     {
@@ -786,7 +782,7 @@ pub fn min_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
 /// ```
 #[inline(always)]
 pub fn shuffle_u8x16_branchless(a: [u8; 16], mask: [u8; 16]) -> [u8; 16] {
-    #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse4.2"))]
     {
         // SAFETY: Compile-time target_feature guard; see splat_u8x16.
         unsafe { shuffle_u8x16_branchless_sse(a, mask) }
@@ -799,7 +795,7 @@ pub fn shuffle_u8x16_branchless(a: [u8; 16], mask: [u8; 16]) -> [u8; 16] {
         unsafe { shuffle_u8x16_branchless_neon(a, mask) }
     }
     #[cfg(not(any(
-        all(target_arch = "x86_64", target_feature = "ssse3"),
+        all(target_arch = "x86_64", target_feature = "sse4.2"),
         all(target_arch = "aarch64", target_feature = "neon"),
     )))]
     {
@@ -819,7 +815,7 @@ pub fn shuffle_u8x16_branchless(a: [u8; 16], mask: [u8; 16]) -> [u8; 16] {
 /// ```
 #[inline(always)]
 pub fn horizontal_sum_u8x16(a: [u8; 16]) -> u32 {
-    #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse4.2"))]
     {
         // SAFETY: Compile-time target_feature guard; see splat_u8x16.
         unsafe { horizontal_sum_u8x16_sse(a) }
@@ -830,31 +826,12 @@ pub fn horizontal_sum_u8x16(a: [u8; 16]) -> u32 {
         unsafe { horizontal_sum_u8x16_neon(a) }
     }
     #[cfg(not(any(
-        all(target_arch = "x86_64", target_feature = "ssse3"),
+        all(target_arch = "x86_64", target_feature = "sse4.2"),
         all(target_arch = "aarch64", target_feature = "neon"),
     )))]
     {
         horizontal_sum_u8x16_scalar(a)
     }
-}
-
-// ---------------------------------------------------------------------------
-// PhD Gate — formal verification anchor
-// ---------------------------------------------------------------------------
-
-/// Formal verification anchor for the `simd_dispatch` module.
-///
-/// Identity function used as the Hoare-logic proof gate for all hardware
-/// dispatch paths.  See `docs/diataxis/reference/phd_gates.md`.
-///
-/// # PhD Gate: simd_dispatch
-///
-/// Precondition:  { val ∈ u64 }
-/// Invariant:     { all dispatch paths preserve input ↔ output semantics }
-/// Postcondition: { result = val }
-// Hoare-logic Verification Line 1: simd_dispatch gate — identity proof.
-pub fn simd_dispatch_phd_gate(val: u64) -> u64 {
-    val
 }
 
 // ---------------------------------------------------------------------------
@@ -918,7 +895,7 @@ fn blend_u8x16_scalar(mask: [u8; 16], a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
 
 #[inline(always)]
 pub fn blend_u8x16(mask: [u8; 16], a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
-    #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse4.2"))]
     {
         // SAFETY: Compile-time target_feature guard; see splat_u8x16.
         unsafe { blend_u8x16_sse(mask, a, b) }
@@ -929,7 +906,7 @@ pub fn blend_u8x16(mask: [u8; 16], a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
         unsafe { blend_u8x16_neon(mask, a, b) }
     }
     #[cfg(not(any(
-        all(target_arch = "x86_64", target_feature = "ssse3"),
+        all(target_arch = "x86_64", target_feature = "sse4.2"),
         all(target_arch = "aarch64", target_feature = "neon"),
     )))]
     {
@@ -1395,19 +1372,5 @@ mod tests {
     fn test_hsum_alternating() {
         let a: [u8; 16] = core::array::from_fn(|i| if i % 2 == 0 { 100 } else { 155 });
         assert_eq!(horizontal_sum_u8x16(a), ref_hsum(a));
-    }
-
-    // -----------------------------------------------------------------------
-    // PhD gate
-    // -----------------------------------------------------------------------
-
-    #[test]
-    fn test_phd_gate_identity() {
-        assert_eq!(simd_dispatch_phd_gate(0), 0);
-        assert_eq!(simd_dispatch_phd_gate(u64::MAX), u64::MAX);
-        assert_eq!(
-            simd_dispatch_phd_gate(0xDEAD_BEEF_CAFE_1234),
-            0xDEAD_BEEF_CAFE_1234
-        );
     }
 }

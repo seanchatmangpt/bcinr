@@ -2,7 +2,7 @@
 
 **Version:** 26.7.25  
 **Last Audited:** June 13, 2026  
-**Status:** All unsafe blocks formally verified
+**Status:** PARTIAL (audited by inspection; no formal proof; parity covered by unit tests on the host path only)
 
 ## Executive Summary
 
@@ -234,7 +234,7 @@ cargo +nightly miri test patterns::deterministic_mpmc
 
 **Dispatch mechanism (accurate to code):** compile-time `#[cfg(all(target_arch = ..., target_feature = ...))]` only.
 There is NO runtime feature detection (`is_x86_feature_detected!` / `is_aarch64_feature_detected!` are not used).
-x86_64 wrappers compile the SSE path only when `target_feature = "ssse3"` is enabled for the build; aarch64
+x86_64 wrappers compile the SSE path only when `target_feature = "sse4.2"` (implies ssse3/sse4.1) is enabled for the build; aarch64
 wrappers compile the NEON path only when `target_feature = "neon"` is enabled (default on `aarch64` targets);
 every other configuration compiles the safe scalar fallback. Each `unsafe fn` additionally carries
 `#[target_feature(enable = ...)]`.
@@ -247,7 +247,7 @@ through pointers derived from live local arrays (`as_ptr()` / `as_mut_ptr()`). A
 pure register operations. The sole call-site precondition is NEON availability, discharged by the compile-time
 cfg guard at each wrapper.
 
-| Kernel (`simd_dispatch.rs` line of `unsafe fn`) | Intrinsics | Memory access | SAFETY justification |
+| Kernel (`simd_dispatch.rs`; line numbers approximate, find by name) | Intrinsics | Memory access | SAFETY justification |
 |---|---|---|---|
 | `splat_u8x16_neon` (199) | `vdupq_n_u8`, `vst1q_u8` | one 16-byte store to `out` | pure register op; store target is a 16-byte local |
 | `movemask_u8x16_neon` (214) | `vld1q_u8`, `vshrq_n_u8`, `vst1q_u8` | 16-byte load from `a`; 16-byte store to local `buf` | MSB isolated by shift; bits packed by a fixed 16-iteration scalar loop over safe indexing (`i < 16`) |
@@ -259,12 +259,12 @@ cfg guard at each wrapper.
 | `min_u8x16_neon` (316) | `vminq_u8` | as above | common argument |
 | `shuffle_u8x16_branchless_neon` (330) | `vqtbl1q_u8` | as above | indices pre-masked with 0x0F, bit-7 lanes cleared via `vbicq_u8`; no out-of-bounds read is possible |
 | `horizontal_sum_u8x16_neon` (347) | `vld1q_u8`, `vaddlvq_u8` | one 16-byte load | max sum 16 * 255 = 4080 fits u16 and u32 |
-| `blend_u8x16_neon` (883) | `vld1q_u8` x3, `vshrq_n_s8`, `vreinterpretq_*`, `vbslq_u8`, `vst1q_u8` | three 16-byte loads; one 16-byte store | common argument; arithmetic shift of the mask extends each MSB to a full-byte select |
+| `blend_u8x16_neon` (865) | `vld1q_u8` x3, `vshrq_n_s8`, `vreinterpretq_*`, `vbslq_u8`, `vst1q_u8` | three 16-byte loads; one 16-byte store | common argument; arithmetic shift of the mask extends each MSB to a full-byte select |
 
 Call-site blocks (`unsafe { *_neon(..) }` inside the `#[cfg(aarch64+neon)]` arm of each public wrapper):
 `splat_u8x16` (519), `movemask_u8x16` (555), `compare_eq_u8x16` (590), `add_saturating_u8x16` (622),
 `and_u8x16` (652), `or_u8x16` (682), `max_u8x16` (716), `min_u8x16` (750),
-`shuffle_u8x16_branchless` (797), `horizontal_sum_u8x16` (828), `blend_u8x16` (920).
+`shuffle_u8x16_branchless` (797), `horizontal_sum_u8x16` (828), `blend_u8x16` (906).
 Precondition at each: NEON enabled at compile time (cfg guard on the same arm). Postcondition: arguments are
 passed by value, so no aliasing or lifetime obligation crosses the call.
 
@@ -273,10 +273,9 @@ passed by value, so no aliasing or lifetime obligation crosses the call.
    comments in source.
 2. (Closed) `shuffle_u8x16_branchless_neon` now masks indices with `0x0F` and zeroes bit-7 lanes, matching
    scalar/`pshufb`; `shuffle_mask_high_bytes_match_scalar` asserts parity for every mask byte `0x00..=0xFF`.
-3. (Comment corrected; gate unchanged) `ssse3` does not imply SSE4.2 in Rust: SSE kernels declare
-   `#[target_feature(enable = "sse4.2,ssse3")]` but wrappers gate on `ssse3` alone.
+3. (Closed) wrappers now gate on `sse4.2`, matching the kernels' `sse4.2,ssse3` target_feature.
 
-**Test Oracle:** doctests on the public wrappers; kernel-vs-scalar parity is not asserted by a dedicated test in this file.
+**Test Oracle:** doctests and unit tests on the public wrappers compare against reference implementations on the host's active path only; the non-host arch path is never executed here.
 
 **Risk Level:** **MEDIUM**
 
@@ -314,14 +313,9 @@ Only **four files** are exempt from `#![forbid(unsafe_code)]`:
 
 ### Files Where Unsafe Is FORBIDDEN
 
-All remaining files in `crates/bcinr-logic/src/` have `#![forbid(unsafe_code)]`:
-
-- ✓ All 308 algorithm modules (`algorithms/*.rs`)
-- ✓ Core abstractions (`int.rs`, `mask.rs`, `bitset.rs`, etc.)
-- ✓ All trait implementations
-- ✓ All public facades
-
-**Enforcement:** `RUSTFLAGS="-D warnings" cargo build` will fail if unsafe is added to forbidden files.
+Policy: no other file may contain `unsafe`. Only some files carry a per-file `#![forbid(unsafe_code)]`
+(about 22 of the algorithm modules; `lib.rs` has no crate-level forbid), so the compiler does NOT enforce this
+policy for the remaining modules. Enforcement is the grep below, which must be re-run on review.
 
 ---
 
@@ -392,13 +386,14 @@ File a PR with:
 RUSTFLAGS="-D warnings" cargo build -p bcinr-logic
 
 # Check for unsafe outside permitted files
-grep -r "unsafe" crates/bcinr-logic/src --include="*.rs" | \
+grep -rn "unsafe" crates/bcinr-logic/src --include="*.rs" | \
+  grep -v "forbid(unsafe_code)" | \
   grep -v "mem.rs" | \
   grep -v "packed_key_table.rs" | \
   grep -v "deterministic_mpmc.rs" | \
   grep -v "simd_dispatch.rs" | \
   wc -l
-# Expected: 0
+# Expected: 0 only if comments/docs mentioning the word 'unsafe' are also absent; otherwise inspect matches for `unsafe {`/`unsafe fn`
 ```
 
 ### Runtime Verification
@@ -448,6 +443,6 @@ RUSTFLAGS="-D warnings" cargo clippy --all-targets --all-features -- -D warnings
 
 ---
 
-**Status:** VERIFIED ✓  
+**Status:** PARTIAL  
 **Next Audit:** June 2026 (quarterly)  
 **Approval:** Sean Chatman (Author)
