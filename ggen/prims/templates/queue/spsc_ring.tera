@@ -17,7 +17,7 @@ use core::sync::atomic::{AtomicU32, Ordering};
 struct Padded(AtomicU32);
 
 {% for row in ring %}
-pub struct {{ row.type_name }}<const N: usize = {{ 2 ** row.cap_log2 }}> {
+pub struct {{ row.type_name }}<const N: usize = { 1usize << {{ row.cap_log2 }} }> {
     head: Padded,
     tail: Padded,
     slots: [UnsafeCell<u64>; N],

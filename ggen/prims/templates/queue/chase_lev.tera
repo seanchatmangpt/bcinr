@@ -21,7 +21,7 @@ pub enum Steal {
 }
 
 {% for row in deque %}
-pub struct {{ row.type_name }}<const N: usize = {{ 2 ** row.cap_log2 }}> {
+pub struct {{ row.type_name }}<const N: usize = { 1usize << {{ row.cap_log2 }} }> {
     top: AtomicIsize,
     bottom: AtomicIsize,
     buf: [AtomicU64; N],

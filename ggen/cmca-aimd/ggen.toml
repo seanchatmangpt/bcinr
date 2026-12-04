@@ -4,20 +4,15 @@
 
 [project]
 name = "bcinr-cmca-aimd"
-version = "26.9.28"
 
 [ontology]
 source = "ontologies/cmca-aimd.ttl"
 imports = ["ontologies/cmca-aimd.ttl"]
 
-[generation]
-templates = "templates"
-output_dir = "../.."
+[templates]
+dir = "templates"
 
-# ref/escort_aimd.rs is a reference body, not a generation output. It is NOT
-# standalone: it targets crates/bcinr-cmca/src/allocator/escort_aimd.rs and
-# requires the host crate's crate::allocator::{NonNegativeFixed, StabilityRefusal}.
-# Uncompiled (UNVERIFIED).
-[reference]
-escort_aimd = "ref/escort_aimd.rs"
-host_crate = "bcinr-cmca"
+# ref/escort_aimd.rs is a reference body (NOT a generation output; targets
+# crates/bcinr-cmca/src/allocator/escort_aimd.rs; needs the host crate's
+# crate::allocator::{NonNegativeFixed, StabilityRefusal}). Uncompiled (UNVERIFIED).
+# The former [reference] table is not part of the frontmatter schema (FM-CONFIG-002).
