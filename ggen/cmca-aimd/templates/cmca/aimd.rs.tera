@@ -1,0 +1,117 @@
+---
+to: crates/bcinr-cmca/src/aimd.rs
+force: true
+sparql:
+  ctl: |
+    PREFIX aimd: <https://bcinr.dev/cmca/aimd#>
+    SELECT ?alpha ?beta_q16 ?w_min ?w_max ?p99p50_max_q16 ?rho_max_q16 ?q_min ?q_max
+           ?ref_breach ?ref_q ?ref_rho ?ref_range
+    WHERE {
+      aimd:Controller aimd:alpha ?alpha ; aimd:betaQ16 ?beta_q16 ;
+        aimd:wMin ?w_min ; aimd:wMax ?w_max ;
+        aimd:p99p50MaxQ16 ?p99p50_max_q16 ; aimd:rhoMaxQ16 ?rho_max_q16 ;
+        aimd:qMin ?q_min ; aimd:qMax ?q_max ;
+        aimd:refusalBreach ?ref_breach ; aimd:refusalQ ?ref_q ;
+        aimd:refusalRho ?ref_rho ; aimd:refusalRange ?ref_range .
+    }
+---
+//! AIMD window controller, Kingman rho, P99/P50 gate. Projected by ggen; do not hand-edit.
+use crate::allocator::StabilityRefusal;
+{% for row in ctl %}
+pub const AIMD_ALPHA: u32 = {{ row.alpha }};
+pub const AIMD_BETA_Q16: u32 = {{ row.beta_q16 }};
+pub const AIMD_W_MIN: u32 = {{ row.w_min }};
+pub const AIMD_W_MAX: u32 = {{ row.w_max }};
+pub const P99_P50_MAX_Q16: u64 = {{ row.p99p50_max_q16 }};
+pub const RHO_MAX_Q16: u64 = {{ row.rho_max_q16 }};
+pub const AIMD_Q_MIN: i32 = {{ row.q_min }};
+pub const AIMD_Q_MAX: i32 = {{ row.q_max }};
+
+/// Unconditional q gate (no `proof.is_some()` escape).
+pub fn check_q(q: i32) -> Result<(), StabilityRefusal> {
+    if q < AIMD_Q_MIN || q > AIMD_Q_MAX {
+        return Err(StabilityRefusal::{{ row.ref_q }});
+    }
+    Ok(())
+}
+
+/// Kingman utilisation rho = lambda/mu in Q16.16; refuses at/above ceiling.
+pub fn kingman_rho_q16(lambda: u32, mu: u32) -> Result<u64, StabilityRefusal> {
+    if mu == 0 {
+        return Err(StabilityRefusal::{{ row.ref_range }});
+    }
+    let rho = ((lambda as u64) << 16) / (mu as u64);
+    if rho >= RHO_MAX_Q16 {
+        return Err(StabilityRefusal::{{ row.ref_rho }});
+    }
+    Ok(rho)
+}
+
+/// Value at 0-based percentile index of a pre-sorted slice view.
+fn pct(sorted: &[u32], num: usize, den: usize) -> u32 {
+    let i = (sorted.len() - 1) * num / den;
+    sorted[i]
+}
+
+/// P99/P50 <= 1.30 gate over an ascending-sorted latency view.
+pub fn p99_p50_ok(sorted_latency: &[u32]) -> Result<bool, StabilityRefusal> {
+    if sorted_latency.is_empty() {
+        return Err(StabilityRefusal::{{ row.ref_range }});
+    }
+    let p50 = pct(sorted_latency, 50, 100) as u64;
+    let p99 = pct(sorted_latency, 99, 100) as u64;
+    if p50 == 0 {
+        return Err(StabilityRefusal::{{ row.ref_range }});
+    }
+    Ok((p99 << 16) <= P99_P50_MAX_Q16 * p50)
+}
+
+/// One AIMD step. Healthy: W += alpha. Breach: W = beta*W. Always W >= W_MIN.
+pub fn aimd_step(w: u32, healthy: bool) -> u32 {
+    let up = w.saturating_add(AIMD_ALPHA).min(AIMD_W_MAX);
+    let down = (((w as u64) * (AIMD_BETA_Q16 as u64)) >> 16) as u32;
+    let next = if healthy { up } else { down };
+    next.max(AIMD_W_MIN)
+}
+
+/// In place: reads `enabled_mask`, `weights`, sorted `latency`; updates `*window`
+/// and writes the share column (weights of enabled lanes, Q16.16 of total, up to W lanes).
+pub fn aimd_allocate(
+    enabled_mask: u64,
+    weights: &[u32],
+    latency_sorted: &[u32],
+    q: i32,
+    lambda: u32,
+    mu: u32,
+    window: &mut u32,
+    share_q16: &mut [u32],
+) -> Result<(), StabilityRefusal> {
+    check_q(q)?;
+    // Typed refusal (never UB/panic) when the latency view is not ascending-sorted.
+    if latency_sorted.windows(2).any(|p| p[0] > p[1]) {
+        return Err(StabilityRefusal::{{ row.ref_range }});
+    }
+    if share_q16.len() < weights.len() || weights.len() > 64 {
+        return Err(StabilityRefusal::{{ row.ref_range }});
+    }
+    let rho_ok = kingman_rho_q16(lambda, mu);
+    let healthy = p99_p50_ok(latency_sorted)? && rho_ok.is_ok();
+    *window = aimd_step(*window, healthy);
+    let mut total: u64 = 0;
+    let mut taken: u32 = 0;
+    for (i, w) in weights.iter().enumerate() {
+        let on = (enabled_mask >> i) & 1 == 1 && taken < *window;
+        taken += on as u32;
+        total += if on { *w as u64 } else { 0 };
+        share_q16[i] = if on { *w } else { 0 };
+    }
+    if total == 0 {
+        for s in share_q16.iter_mut().take(weights.len()) { *s = 0; }
+        return Err(StabilityRefusal::{{ row.ref_breach }});
+    }
+    for s in share_q16.iter_mut().take(weights.len()) {
+        *s = (((*s as u64) << 16) / total) as u32;
+    }
+    Ok(())
+}
+{% endfor %}

@@ -1,0 +1,11 @@
+---
+to: crates/bcinr-cmca/src/lib.rs.aimd-mod.patch
+force: true
+sparql:
+  ctl: |
+    PREFIX aimd: <https://bcinr.dev/cmca/aimd#>
+    SELECT ?alpha WHERE { aimd:Controller aimd:alpha ?alpha . }
+---
+{% for row in ctl %}# Insert into crates/bcinr-cmca/src/lib.rs if absent (idempotent; AIMD alpha={{ row.alpha }})
++pub mod aimd;
+{% endfor %}

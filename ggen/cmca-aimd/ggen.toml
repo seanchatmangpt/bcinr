@@ -1,0 +1,23 @@
+# Pack manifest: cmca-aimd (relative paths only, relative to this file).
+# Rules live in template frontmatter (to/force/sparql); no [[generation.rules]].
+# Template `to:` targets are crates/bcinr-cmca/... (bcinr repo root).
+
+[project]
+name = "bcinr-cmca-aimd"
+version = "26.9.28"
+
+[ontology]
+source = "ontologies/cmca-aimd.ttl"
+imports = ["ontologies/cmca-aimd.ttl"]
+
+[generation]
+templates = "templates"
+output_dir = "../.."
+
+# ref/escort_aimd.rs is a reference body, not a generation output. It is NOT
+# standalone: it targets crates/bcinr-cmca/src/allocator/escort_aimd.rs and
+# requires the host crate's crate::allocator::{NonNegativeFixed, StabilityRefusal}.
+# Uncompiled (UNVERIFIED).
+[reference]
+escort_aimd = "ref/escort_aimd.rs"
+host_crate = "bcinr-cmca"

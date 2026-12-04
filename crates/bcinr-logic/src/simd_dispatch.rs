@@ -330,12 +330,15 @@ unsafe fn min_u8x16_neon(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
 unsafe fn shuffle_u8x16_branchless_neon(a: [u8; 16], mask: [u8; 16]) -> [u8; 16] {
     use core::arch::aarch64::*;
     // SAFETY: Both arrays are 16-byte stack allocations; pointers are valid.
-    // `vqtbl1q_u8` performs a table-lookup using `mask` as indices into `a`.
-    // Indices >= 16 produce zero bytes, matching pshufb's high-bit-zeroing
-    // semantics when the caller treats high-bit indices as out-of-range.
+    // `vqtbl1q_u8` yields 0 for any index >= 16, whereas pshufb/scalar use
+    // `mask & 0x0F` and zero only when bit 7 is set.  Mask indices with 0x0F
+    // first, then clear lanes whose original bit 7 is set (vbicq with the
+    // arithmetic-shifted sign mask) so NEON equals the scalar reference.
     let va = vld1q_u8(a.as_ptr());
     let vm = vld1q_u8(mask.as_ptr());
-    let result = vqtbl1q_u8(va, vm);
+    let idx = vandq_u8(vm, vdupq_n_u8(0x0F));
+    let zero = vreinterpretq_u8_s8(vshrq_n_s8(vreinterpretq_s8_u8(vm), 7));
+    let result = vbicq_u8(vqtbl1q_u8(va, idx), zero);
     let mut out = [0u8; 16];
     vst1q_u8(out.as_mut_ptr(), result);
     out
@@ -507,9 +510,11 @@ fn horizontal_sum_u8x16_scalar(a: [u8; 16]) -> u32 {
 pub fn splat_u8x16(value: u8) -> [u8; 16] {
     #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
     {
-        // SAFETY: `ssse3` target_feature implies SSE4.2 availability on all
-        // processors that implement SSSE3 (Intel Penryn+, AMD Bulldozer+).
-        // The #[target_feature] guard is evaluated at compile time.
+        // SAFETY: the cfg gate enables `ssse3` at compile time; the kernel
+        // additionally declares `sse4.2`, which is NOT implied by `ssse3` in
+        // Rust.  Soundness relies on the build targeting a CPU with SSE4.2
+        // (every x86_64 CPU with SSSE3 shipped since Penryn/Nehalem-era
+        // baselines in practice, but not guaranteed by the compiler).
         unsafe { splat_u8x16_sse(value) }
     }
     #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
@@ -789,11 +794,8 @@ pub fn shuffle_u8x16_branchless(a: [u8; 16], mask: [u8; 16]) -> [u8; 16] {
     #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
     {
         // SAFETY: Compile-time target_feature guard; see splat_u8x16.
-        // Note: vqtbl1q_u8 zeros when index >= 16, which covers bits [4..7] set.
-        // We emulate pshufb's bit-7 zeroing by OR-ing 0x10 for out-of-range
-        // indices with bit 7 set, ensuring the index stays >= 16.
-        // Simpler: OR the mask byte with 0x10 when bit 7 is set so the NEON
-        // out-of-range zeroing fires.  Both paths produce the same result.
+        // The kernel masks indices with 0x0F and zeroes bit-7 lanes, matching
+        // the scalar reference and pshufb for every mask byte.
         unsafe { shuffle_u8x16_branchless_neon(a, mask) }
     }
     #[cfg(not(any(
@@ -868,6 +870,9 @@ pub fn simd_dispatch_phd_gate(val: u64) -> u64 {
 #[target_feature(enable = "sse4.2,ssse3")]
 unsafe fn blend_u8x16_sse(mask: [u8; 16], a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
     use core::arch::x86_64::*;
+    // SAFETY: three unaligned 16-byte loads from `[u8; 16]` stack arrays and
+    // one 16-byte store to local `out`; all pointers valid.  `_mm_blendv_epi8`
+    // is SSE4.1, covered by the `sse4.2` target_feature on this fn.
     let vm = _mm_loadu_si128(mask.as_ptr() as *const __m128i);
     let va = _mm_loadu_si128(a.as_ptr() as *const __m128i);
     let vb = _mm_loadu_si128(b.as_ptr() as *const __m128i);
@@ -882,6 +887,8 @@ unsafe fn blend_u8x16_sse(mask: [u8; 16], a: [u8; 16], b: [u8; 16]) -> [u8; 16] 
 #[target_feature(enable = "neon")]
 unsafe fn blend_u8x16_neon(mask: [u8; 16], a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
     use core::arch::aarch64::*;
+    // SAFETY: three 16-byte loads from `[u8; 16]` stack arrays and one 16-byte
+    // store to local `out`; `neon` is enabled by target_feature.
     // NEON vbslq_u8 selects bits directly based on mask bits
     // x86 blendv checks MSB of mask bytes. To match semantics branchlessly, we extend MSB to full byte.
     let vm = vld1q_u8(mask.as_ptr());
@@ -913,10 +920,12 @@ fn blend_u8x16_scalar(mask: [u8; 16], a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
 pub fn blend_u8x16(mask: [u8; 16], a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
     #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
     {
+        // SAFETY: Compile-time target_feature guard; see splat_u8x16.
         unsafe { blend_u8x16_sse(mask, a, b) }
     }
     #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
     {
+        // SAFETY: `neon` is enabled by the cfg guard on this arm.
         unsafe { blend_u8x16_neon(mask, a, b) }
     }
     #[cfg(not(any(
@@ -968,6 +977,30 @@ pub fn pext_u64(val: u64, mask: u64) -> u64 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn shuffle_mask_high_bytes_match_scalar() {
+        let a: [u8; 16] = core::array::from_fn(|i| (i as u8) * 3 + 1);
+        let mut m = 0x00u8;
+        loop {
+            let mask = [m; 16];
+            assert_eq!(
+                shuffle_u8x16_branchless(a, mask),
+                shuffle_u8x16_branchless_scalar(a, mask),
+                "mask byte {m:#04x}"
+            );
+            let varied: [u8; 16] = core::array::from_fn(|i| m.wrapping_add(i as u8));
+            assert_eq!(
+                shuffle_u8x16_branchless(a, varied),
+                shuffle_u8x16_branchless_scalar(a, varied),
+                "varied base {m:#04x}"
+            );
+            if m == 0xFF {
+                break;
+            }
+            m += 1;
+        }
+    }
+
 
     #[test]
     fn test_blend_u8x16() {

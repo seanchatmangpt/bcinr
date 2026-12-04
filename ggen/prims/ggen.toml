@@ -1,0 +1,15 @@
+# Pack manifest: prims (relative paths only, relative to this file).
+# Rules live in template frontmatter (to/force/sparql); no [[generation.rules]].
+# Template `to:` targets are crates/bcinr-logic/... (bcinr repo root).
+
+[project]
+name = "bcinr-prims"
+version = "26.9.28"
+
+[ontology]
+source = "ontologies/lane-g.ttl"
+imports = ["ontologies/lane-g.ttl"]
+
+[generation]
+templates = "templates"
+output_dir = "../.."

@@ -1,0 +1,21 @@
+---
+to: crates/bcinr-cmca/src/generated_profile.rs.q-gate.spec
+force: true
+sparql:
+  ctl: |
+    PREFIX aimd: <https://bcinr.dev/cmca/aimd#>
+    SELECT ?q_min ?q_max ?ref_q WHERE {
+      aimd:Controller aimd:qMin ?q_min ; aimd:qMax ?q_max ; aimd:refusalQ ?ref_q .
+    }
+---
+{% for row in ctl %}# Patch spec: crates/bcinr-cmca/src/generated_profile.rs line 74 (L0 rule)
+Replace the q range check guarded by `proof.is_some()` (or any conditional) with:
+
+    if q < {{ row.q_min }} || q > {{ row.q_max }} {
+        return Err(StabilityRefusal::{{ row.ref_q }});
+    }
+
+The check runs on every call; no proof/option/feature escape. Preferred: call
+`crate::aimd::check_q(q)?` and delete the local copy.
+Acceptance: a test passing q = {{ row.q_max }} + 1 with a Some(proof) must return Err.
+{% endfor %}

@@ -12,7 +12,7 @@ This document catalogues every `unsafe` block in `crates/bcinr-logic/src/`, alon
 - **Proof** — Reference to formal verification (Hoare-logic, test oracle)
 - **Risk Level** — HIGH, MEDIUM, LOW
 
-**Total Unsafe Blocks:** 24  
+**Total Unsafe Blocks:** 26  
 **Permitted Files:** 4 (mem.rs, packed_key_table.rs, deterministic_mpmc.rs, simd_dispatch.rs)  
 **Forbidden Files:** All other files (enforced via `#![forbid(unsafe_code)]`)
 
@@ -228,47 +228,74 @@ cargo +nightly miri test patterns::deterministic_mpmc
 
 **Location:** `crates/bcinr-logic/src/simd_dispatch.rs`
 
-**Exemption Mechanism:** `#![allow(unsafe_code)]` set at file level (line 28); all other files retain `#![forbid(unsafe_code)]`.
+**Exemption Mechanism:** `#![allow(unsafe_code)]` at file level (line 28); all other files retain `#![forbid(unsafe_code)]`.
 
-**Unsafe Block Count:** 20 (10 SSE4.2 intrinsic call-sites + 10 ARM Neon intrinsic call-sites)
+**Unsafe Inventory (22 unsafe fns, 22 call-site blocks):** 11 x86_64 SSE (10 + `blend`), 11 AArch64 NEON (10 + `blend`).
 
-**Function Signatures (representative):**
-```rust
-unsafe fn splat_u8x16_sse(value: u8) -> [u8; 16]
-unsafe fn movemask_u8x16_sse(a: [u8; 16]) -> u16
-unsafe fn compare_eq_u8x16_sse(a: [u8; 16], b: [u8; 16]) -> [u8; 16]
-// ... (8 further SSE4.2 kernels)
-unsafe fn splat_u8x16_neon(value: u8) -> [u8; 16]
-// ... (9 further Neon kernels)
-```
+**Dispatch mechanism (accurate to code):** compile-time `#[cfg(all(target_arch = ..., target_feature = ...))]` only.
+There is NO runtime feature detection (`is_x86_feature_detected!` / `is_aarch64_feature_detected!` are not used).
+x86_64 wrappers compile the SSE path only when `target_feature = "ssse3"` is enabled for the build; aarch64
+wrappers compile the NEON path only when `target_feature = "neon"` is enabled (default on `aarch64` targets);
+every other configuration compiles the safe scalar fallback. Each `unsafe fn` additionally carries
+`#[target_feature(enable = ...)]`.
 
-**Preconditions (CRITICAL):**
-1. All intrinsic functions are marked `unsafe fn` — callers must ensure target feature availability ✓
-2. SSE4.2 functions are gated behind `#[cfg(target_arch = "x86_64")]` / `target_feature` checks ✓
-3. Neon functions are gated behind `#[cfg(target_arch = "aarch64")]` / `target_feature` checks ✓
-4. Array arguments are `[u8; 16]` — correct size and alignment for 128-bit SIMD registers ✓
-5. Public dispatch wrappers check CPU features at runtime before calling unsafe intrinsic fns ✓
+#### 5a. NEON path (`target_arch = "aarch64"`, `target_feature = "neon"`)
 
-**Proof:**
-- **Hoare-logic (representative):**
-  ```
-  Precondition:  { target_arch = x86_64, target_feature = "sse4.2" }
-  Operation:     _mm_set1_epi8(value as i8) → __m128i
-  Invariant:     { input value ∈ [0, 255], all 16 lanes initialized identically }
-  Postcondition: { result is a valid 16-byte SIMD register with all bytes = value }
-  ```
-- **Test Oracle:** SIMD kernels are validated against scalar reference implementations in the test suite.
-- **Architecture Guards:** Runtime dispatch via `is_x86_feature_detected!` / `std::arch` feature flags prevents calling SIMD paths on unsupported hardware.
+Common argument for every NEON kernel: inputs and outputs are `[u8; 16]` stack values (exactly 16 bytes);
+`vld1q_u8` / `vst1q_u8` impose no alignment requirement beyond 1 byte and read/write exactly 16 bytes
+through pointers derived from live local arrays (`as_ptr()` / `as_mut_ptr()`). All other intrinsics used are
+pure register operations. The sole call-site precondition is NEON availability, discharged by the compile-time
+cfg guard at each wrapper.
+
+| Kernel (`simd_dispatch.rs` line of `unsafe fn`) | Intrinsics | Memory access | SAFETY justification |
+|---|---|---|---|
+| `splat_u8x16_neon` (199) | `vdupq_n_u8`, `vst1q_u8` | one 16-byte store to `out` | pure register op; store target is a 16-byte local |
+| `movemask_u8x16_neon` (214) | `vld1q_u8`, `vshrq_n_u8`, `vst1q_u8` | 16-byte load from `a`; 16-byte store to local `buf` | MSB isolated by shift; bits packed by a fixed 16-iteration scalar loop over safe indexing (`i < 16`) |
+| `compare_eq_u8x16_neon` (245) | `vld1q_u8` x2, `vceqq_u8`, `vst1q_u8` | two 16-byte loads; one 16-byte store | common argument |
+| `add_saturating_u8x16_neon` (260) | `vqaddq_u8` | as above | common argument |
+| `and_u8x16_neon` (274) | `vandq_u8` | as above | common argument |
+| `or_u8x16_neon` (288) | `vorrq_u8` | as above | common argument |
+| `max_u8x16_neon` (302) | `vmaxq_u8` | as above | common argument |
+| `min_u8x16_neon` (316) | `vminq_u8` | as above | common argument |
+| `shuffle_u8x16_branchless_neon` (330) | `vqtbl1q_u8` | as above | indices pre-masked with 0x0F, bit-7 lanes cleared via `vbicq_u8`; no out-of-bounds read is possible |
+| `horizontal_sum_u8x16_neon` (347) | `vld1q_u8`, `vaddlvq_u8` | one 16-byte load | max sum 16 * 255 = 4080 fits u16 and u32 |
+| `blend_u8x16_neon` (883) | `vld1q_u8` x3, `vshrq_n_s8`, `vreinterpretq_*`, `vbslq_u8`, `vst1q_u8` | three 16-byte loads; one 16-byte store | common argument; arithmetic shift of the mask extends each MSB to a full-byte select |
+
+Call-site blocks (`unsafe { *_neon(..) }` inside the `#[cfg(aarch64+neon)]` arm of each public wrapper):
+`splat_u8x16` (519), `movemask_u8x16` (555), `compare_eq_u8x16` (590), `add_saturating_u8x16` (622),
+`and_u8x16` (652), `or_u8x16` (682), `max_u8x16` (716), `min_u8x16` (750),
+`shuffle_u8x16_branchless` (797), `horizontal_sum_u8x16` (828), `blend_u8x16` (920).
+Precondition at each: NEON enabled at compile time (cfg guard on the same arm). Postcondition: arguments are
+passed by value, so no aliasing or lifetime obligation crosses the call.
+
+**Known gaps (accurate to code, not closed here):**
+1. (Closed) `blend_u8x16_neon`, `blend_u8x16_sse` and their two call-site blocks now carry `// SAFETY:`
+   comments in source.
+2. (Closed) `shuffle_u8x16_branchless_neon` now masks indices with `0x0F` and zeroes bit-7 lanes, matching
+   scalar/`pshufb`; `shuffle_mask_high_bytes_match_scalar` asserts parity for every mask byte `0x00..=0xFF`.
+3. (Comment corrected; gate unchanged) `ssse3` does not imply SSE4.2 in Rust: SSE kernels declare
+   `#[target_feature(enable = "sse4.2,ssse3")]` but wrappers gate on `ssse3` alone.
+
+**Test Oracle:** doctests on the public wrappers; kernel-vs-scalar parity is not asserted by a dedicated test in this file.
 
 **Risk Level:** **MEDIUM**
 
-**Rationale:** All unsafe is confined to intrinsic calls where `unsafe` is required by the Rust standard library SIMD API. The callers perform feature detection. Array sizes are statically guaranteed correct by the type system. Each unsafe fn is individually documented with a `// SAFETY:` comment.
+**Miri Verification:** Miri cannot emulate these SIMD intrinsics; validate by running `cargo test -p bcinr-logic --lib` and doctests on native x86_64 and aarch64 hosts.
 
-**Miri Verification:**
-```bash
-# Miri cannot emulate SIMD intrinsics; validate via CI on x86_64 / aarch64 targets
-cargo test -p bcinr-logic --lib -- simd
-```
+---
+
+### 6. Absent primitives (declared non-existent)
+
+The following are **ABSENT** from `crates/bcinr-logic/src/` and contain no unsafe code to audit:
+
+- **Shared-memory (shm) ring: ABSENT.** The only ring code is the in-process `LockFreeMpmcRing`
+  (section 3/4) and the safe `SpscRingState` / `abstractions/spsc_ring_buffer.rs`. No cross-process
+  shared-memory mapping exists. `ggen/prims/templates/queue/spsc_ring.tera` is an unrendered template;
+  `crates/bcinr-logic/src/prims/` does not exist.
+- **Work-stealing deque (Chase-Lev): ABSENT.** `ggen/prims/templates/queue/chase_lev.tera` and
+  `bp:ChaseLev` in `ggen/prims/ontologies/lane-g.ttl` are unrendered template/ontology only; no
+  `ChaseLevDeque` type exists in any crate. Any PRD or receipt text asserting a shm ring or work-stealing
+  deque as delivered is an overclaim.
 
 ---
 
@@ -283,7 +310,7 @@ Only **four files** are exempt from `#![forbid(unsafe_code)]`:
 | `mem.rs` | Memory arena with overflow-safe branchless bounds checks | 1 |
 | `autonomic/packed_key_table.rs` | Type-safe byte reinterpretation | 1 |
 | `patterns/deterministic_mpmc.rs` | Lock-free MPMC primitives | 2 |
-| `simd_dispatch.rs` | CPU intrinsic calls (SSE4.2 + ARM Neon), feature-gated | 20 |
+| `simd_dispatch.rs` | CPU intrinsic calls (SSE + ARM NEON), compile-time cfg-gated | 22 |
 
 ### Files Where Unsafe Is FORBIDDEN
 
@@ -408,6 +435,7 @@ RUSTFLAGS="-D warnings" cargo clippy --all-targets --all-features -- -D warnings
 |------|--------|--------|
 | 2026-06-13 | Sean | Initial audit: 4 unsafe blocks, all proven safe |
 | 2026-06-21 | Claude | fix(mem): replace wrapping_add with overflowing_add to close OOB UB; add simd_dispatch.rs (20 blocks) to audit trail; correct total to 24 blocks across 4 permitted files |
+| 2026-12-03 | Claude | simd_dispatch.rs recounted to 22 (11 SSE + 11 NEON); NEON per-kernel SAFETY table; removed false runtime-detection claim; shm ring and work-stealing deque stated ABSENT; total 26 |
 
 ---
 

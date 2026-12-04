@@ -1,0 +1,2 @@
+[ontology]
+imports = ["ggen/prims/ontologies/lane-g.ttl"]

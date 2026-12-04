@@ -1,0 +1,33 @@
+@prefix bp:   <https://bcinr.dev/prims#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+bp:Primitive a rdfs:Class .
+bp:VectorOp  a rdfs:Class .
+bp:Ring      a rdfs:Class .
+bp:Descriptor a rdfs:Class .
+bp:CtTarget  a rdfs:Class .
+
+# Vector ops shared by the aarch64 NEON path and the wasm simd128/SWAR path.
+# swar: expression over u64 locals `a` and `b` (8 x u8 lanes packed).
+bp:op_and a bp:VectorOp ; bp:fnName "and_u8x16" ; bp:order 1 ;
+  bp:neon "vandq_u8" ; bp:wasm "v128_and" ; bp:swar "a & b" .
+bp:op_or a bp:VectorOp ; bp:fnName "or_u8x16" ; bp:order 2 ;
+  bp:neon "vorrq_u8" ; bp:wasm "v128_or" ; bp:swar "a | b" .
+bp:op_xor a bp:VectorOp ; bp:fnName "xor_u8x16" ; bp:order 3 ;
+  bp:neon "veorq_u8" ; bp:wasm "v128_xor" ; bp:swar "a ^ b" .
+bp:op_add a bp:VectorOp ; bp:fnName "add_u8x16" ; bp:order 4 ;
+  bp:neon "vaddq_u8" ; bp:wasm "u8x16_add" ;
+  bp:swar "((a & 0x7f7f_7f7f_7f7f_7f7f) + (b & 0x7f7f_7f7f_7f7f_7f7f)) ^ ((a ^ b) & 0x8080_8080_8080_8080)" .
+
+bp:SpscRing a bp:Ring ; bp:typeName "SpscRing" ; bp:capLog2 8 ; bp:padBytes 128 ;
+  rdfs:comment "Power-of-2 SPSC ring; extends SpscRingState head/tail/mask semantics." .
+
+bp:ChaseLev a bp:Primitive ; bp:typeName "ChaseLevDeque" ; bp:capLog2 8 .
+
+bp:Cont a bp:Descriptor ; bp:typeName "Continuation" ; bp:nRegs 6 ; bp:sizeBytes 64 .
+
+bp:ct_select_u8 a bp:CtTarget ; bp:fnName "ct_select_u8" ; bp:order 1 ;
+  bp:cls "u8" ; bp:callA "ct_select_u8(0, r as u8, 0x55)" ; bp:callB "ct_select_u8(1, r as u8, 0x55)" .
+bp:ct_select_u32 a bp:CtTarget ; bp:fnName "ct_select_u32" ; bp:order 2 ;
+  bp:cls "u32" ; bp:callA "ct_select_u32(0, r as u32, 0xBEEF)" ; bp:callB "ct_select_u32(1, r as u32, 0xBEEF)" .

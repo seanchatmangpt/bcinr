@@ -1,0 +1,2 @@
+[ontology]
+imports = ["ggen/cmca-aimd/ontologies/cmca-aimd.ttl"]

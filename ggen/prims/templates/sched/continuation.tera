@@ -1,0 +1,44 @@
+---
+to: crates/bcinr-logic/src/prims/continuation.rs
+force: true
+sparql:
+  cont: |
+    PREFIX bp: <https://bcinr.dev/prims#>
+    SELECT ?type_name ?n_regs ?size WHERE {
+      ?c a bp:Descriptor ; bp:typeName ?type_name ; bp:nRegs ?n_regs ; bp:sizeBytes ?size .
+    }
+---
+//! Stackless continuation descriptor: one cache line, no stack captured. Generated.
+{% for row in cont %}
+/// Header 16 bytes (fn_id, state, next, flags) + {{ row.n_regs }} u64 registers = {{ row.size }} bytes.
+#[repr(C, align({{ row.size }}))]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct {{ row.type_name }} {
+    /// Index into a caller-owned resume-function table.
+    pub fn_id: u32,
+    /// Resume point within the function's state machine.
+    pub state: u32,
+    /// Next descriptor index in an intrusive ready list (u32::MAX = none).
+    pub next: u32,
+    pub flags: u32,
+    pub regs: [u64; {{ row.n_regs }}],
+}
+
+const _: () = assert!(core::mem::size_of::<{{ row.type_name }}>() == {{ row.size }});
+const _: () = assert!(core::mem::align_of::<{{ row.type_name }}>() == {{ row.size }});
+
+impl {{ row.type_name }} {
+    pub const NONE: u32 = u32::MAX;
+
+    #[must_use]
+    pub const fn new(fn_id: u32) -> Self {
+        Self { fn_id, state: 0, next: Self::NONE, flags: 0, regs: [0; {{ row.n_regs }}] }
+    }
+
+    /// Advance to the next resume point.
+    #[inline(always)]
+    pub fn resume_at(&mut self, state: u32) {
+        self.state = state;
+    }
+}
+{% endfor %}

@@ -1,0 +1,16 @@
+@prefix aimd: <https://bcinr.dev/cmca/aimd#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+aimd:Controller a aimd:WindowController ;
+    aimd:alpha 1 ;                 # additive increase on healthy
+    aimd:betaQ16 32768 ;           # multiplicative decrease 0.5 in Q16.16
+    aimd:wMin 1 ;                  # W >= W_min
+    aimd:wMax 4096 ;
+    aimd:p99p50MaxQ16 85197 ;      # 1.30 in Q16.16 (ceil(1.30*65536))
+    aimd:rhoMaxQ16 62259 ;         # Kingman rho ceiling 0.95
+    aimd:qMin -2 ;                 # q in [-2,2] enforced unconditionally,
+    aimd:qMax 2 ;                  # not only when proof.is_some()
+    aimd:refusalBreach "ContractViolation" ;
+    aimd:refusalQ "QRangeDestabilizing" ;
+    aimd:refusalRho "RuntimeEnvelopeViolated" ;
+    aimd:refusalRange "NumericRangeExceeded" .

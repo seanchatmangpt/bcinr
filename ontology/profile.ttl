@@ -44,7 +44,7 @@ bc:MaxLensMagnitude a bc:ProfileConstant ;
     bc:inProfile bc:Q16_16 ;
     bc:policyMarked true ;
     bc:policyOwner "bcinr-cmca::cascade" ;
-    bc:policyRationale "UNDERIVED, and inconsistent with the allocator. Any value >= 2 satisfies the stated rationale of bounding the repeated-multiplication loop. allocator.rs:1452 independently admits q in [-2, 2]; cascade.rs admits |q| <= 16. Two implementations claiming the same measure accept domains differing by a factor of 8." .
+    bc:policyRationale "UNDERIVED. Any value >= 2 satisfies the stated rationale of bounding the repeated-multiplication loop. This bound is shared, unconditionally enforced, and correctly unified between cascade.rs and escort.rs (escort.rs:178 checks against this same constant). It is NOT the same domain as allocator.rs:1452's separate q in [-2, 2] admission gate: that gate is an independent, ontology-declared *policy* bound on which lenses the allocator's MWU/mode-switching layer will admit, not a numeric-representability bound like this one -- and it is enforced unconditionally (CMCA-103): `allocate_in` refuses with `QRangeDestabilizing` whether `proof` is `Some` or `None`; only the learning-rate update is proof-gated. Do not conflate the two: any new code computing `m^q` directly (escort/cascade math) is bounded by this constant; allocator's admission policy is a separate, unconditionally-enforced concern." .
 
 bc:MaxCycleUnroll a bc:ProfileConstant ;
     bc:constName "MAX_CYCLE_UNROLL" ; bc:constType "usize" ; bc:constValue "2" ;

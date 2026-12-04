@@ -1,0 +1,11 @@
+---
+to: crates/bcinr-logic/src/lib.rs.prims-mod.patch
+force: true
+sparql:
+  targets: |
+    PREFIX bp: <https://bcinr.dev/prims#>
+    SELECT (COUNT(?t) AS ?n) WHERE { ?t a bp:CtTarget . }
+---
+{% for row in targets %}# Insert into crates/bcinr-logic/src/lib.rs if absent (idempotent; {{ row.n }} ct targets)
++pub mod prims;
+{% endfor %}
