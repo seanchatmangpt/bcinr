@@ -284,6 +284,9 @@ pub struct EventWorkItem {
 
 /// Max parallel branches dispatched to the ring per tick.
 const RING_CAPACITY: usize = 64;
+// Literal `64` is used in `dispatch_successors` / `petri_tick` signatures so
+// cross-crate doctests do not normalize a private const under `generic_const_exprs`.
+const _: () = assert!(RING_CAPACITY == 64);
 
 /// Build per-transition input/output KBitSets and op-index table for `PriorityPetriEngine`.
 ///
@@ -337,7 +340,7 @@ fn dispatch_successors(
     tape: &[Powl64Op],
     op_idx: usize,
     new_done: u64,
-    ring: Option<&LockFreeMpmcRing<WorkItem, RING_CAPACITY>>,
+    ring: Option<&LockFreeMpmcRing<WorkItem, 64>>,
 ) {
     if let Some(r) = ring {
         let mut succ_bits = tape[op_idx].succ_mask & !new_done;

@@ -17,7 +17,7 @@ const ARENA_CAPACITY: usize = 4096;
 /// `emit` panics — callers are responsible for bounding frame counts at
 /// manufacture time.
 pub struct OcelEmitArena {
-    frames: Box<[OcelCausalFrame; ARENA_CAPACITY]>,
+    frames: Box<[OcelCausalFrame]>,
     head: usize,
 }
 
@@ -30,7 +30,8 @@ impl OcelEmitArena {
             let layout = std::alloc::Layout::array::<OcelCausalFrame>(ARENA_CAPACITY).unwrap();
             let ptr = std::alloc::alloc_zeroed(layout) as *mut OcelCausalFrame;
             assert!(!ptr.is_null(), "OcelEmitArena: allocation failed");
-            Box::from_raw(ptr as *mut [OcelCausalFrame; ARENA_CAPACITY])
+            let slice = core::ptr::slice_from_raw_parts_mut(ptr, ARENA_CAPACITY);
+            Box::from_raw(slice)
         };
         Self { frames, head: 0 }
     }
