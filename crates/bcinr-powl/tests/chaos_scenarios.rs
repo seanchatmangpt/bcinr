@@ -4,10 +4,10 @@
 //! Test 2: Delay by 1000 ticks → dependent ops still fire in order
 //! Test 3: Duplicate tick → ops don't double-fire (idempotent tick or explicit check)
 
-mod chaos_harness;
+mod common;
 
 use bcinr_powl::compiler::{compile_powl, PowlAstNode};
-use chaos_harness::*;
+use common::chaos_harness::*;
 
 /// Test 1: Crash injection after 5 of 10 sequential operations.
 ///

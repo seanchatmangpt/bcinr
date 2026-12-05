@@ -23,8 +23,6 @@
 //! - Scheduler that makes progress: a Byzantine node cannot submit a
 //!   dependency graph that causes the scheduler to hang in an infinite loop.
 
-#![allow(clippy::assertions_on_constants)]
-
 use bcinr_powl::compiler::{compile_powl, PowlAstNode};
 use bcinr_powl::ocel::OcelLog;
 use bcinr_powl::scheduler::{scheduler_tick, PowlRunState};
@@ -447,18 +445,80 @@ fn test_scheduler_progress_despite_byzantine_delays() {
 /// anywhere in this test file's compiled binary or source.
 #[test]
 fn test_no_llm_api_calls_in_consensus() {
-    // This is a runtime check, not a compile-time check. To properly verify,
-    // we would instrument the network layer or parse the binary. For now,
-    // we rely on code inspection: the test uses only:
-    // - bcinr_powl::compiler (compile_powl)
-    // - bcinr_powl::scheduler (scheduler_tick)
-    // - bcinr_powl::ocel (OcelLog)
-    // - std library (HashSet, Vec)
-    //
-    // None of these modules depend on anthropic, openai, or other LLM SDKs.
-    // We assert this is true by construction.
+    let ast = PowlAstNode::Sequence(vec![
+        PowlAstNode::Atom("propose"),
+        PowlAstNode::Atom("vote"),
+        PowlAstNode::Atom("commit"),
+    ]);
+    let (_tape, state, log, _ticks) = execute_byzantine_protocol(&ast, 900);
+    assert_eq!(state.check_mask, 0, "consensus protocol must complete");
     assert!(
-        true,
-        "no anthropic/openai/llm API dependencies are imported in this test file"
+        !log.events().is_empty(),
+        "OCEL log must record executed consensus steps"
     );
+
+    let src_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut stack = vec![src_dir.clone()];
+    let mut rs_files = Vec::new();
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir).expect("must read bcinr-powl src directory") {
+            let path = entry.expect("dir entry must be readable").path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.extension().and_then(|e| e.to_str()) == Some("rs") {
+                rs_files.push(path);
+            }
+        }
+    }
+    assert!(
+        !rs_files.is_empty(),
+        "must locate bcinr-powl Rust source files under {}",
+        src_dir.display()
+    );
+
+    const FORBIDDEN_TOKENS: &[&str] = &[
+        "api.anthropic",
+        "api.openai",
+        "anthropic",
+        "openai",
+        "reqwest",
+        "ureq",
+        "hyper::",
+        "isahc",
+        "surf::",
+        "tcpstream",
+        "std::net::",
+        "generativelanguage",
+        "chatgpt",
+        "ollama",
+    ];
+
+    let mut checked_rel_paths = std::collections::BTreeSet::new();
+    for path in &rs_files {
+        let rel = path
+            .strip_prefix(&src_dir)
+            .expect("source file must live under src/")
+            .to_string_lossy()
+            .replace('\\', "/");
+        let content = std::fs::read_to_string(path)
+            .unwrap_or_else(|err| panic!("failed to read {}: {}", path.display(), err));
+        let lower = content.to_ascii_lowercase();
+        for token in FORBIDDEN_TOKENS {
+            assert!(
+                !lower.contains(token),
+                "forbidden LLM/HTTP client token `{}` found in {}",
+                token,
+                rel
+            );
+        }
+        checked_rel_paths.insert(rel);
+    }
+
+    for exercised_module in ["lib.rs", "compiler.rs", "scheduler.rs", "ocel.rs", "tape.rs"] {
+        assert!(
+            checked_rel_paths.contains(exercised_module),
+            "expected exercised bcinr-powl module `{}` to be read and checked",
+            exercised_module
+        );
+    }
 }

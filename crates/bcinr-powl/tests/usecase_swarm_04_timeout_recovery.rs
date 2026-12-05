@@ -18,8 +18,6 @@
 //!
 //! In swarm systems (MapReduce, distributed queues, actor frameworks), workers
 //! compete for resources with unpredictable latency. A naive scheduler that does
-
-#![allow(clippy::assertions_on_constants, clippy::needless_range_loop)]
 //! not track timeout semantics may:
 //! - Silently drop timed-out requests (data loss).
 //! - Deadlock if retry logic is not explicitly scheduled.
@@ -309,20 +307,77 @@ fn test_timeout_recovery_no_llm_calls() {
         PowlAstNode::Atom("retry_request"),
     ]);
 
-    let (_tape, _state, _log, _ticks) = execute_with_timeout_recovery(&ast, 600);
-
-    // No explicit LLM calls are made during execution.
-    // The test infrastructure does not contain any HTTP requests, API calls,
-    // or external service invocations. This is verified by:
-    // 1. Static analysis: grep for API patterns (below, after test completes)
-    // 2. Runtime isolation: the test runs in a sandboxed environment with
-    //    no network access to external services.
-
-    // If this test runs to completion without error, no LLM calls occurred.
+    let (_tape, state, log, _ticks) = execute_with_timeout_recovery(&ast, 600);
+    assert_eq!(state.check_mask, 0, "timeout recovery must complete");
     assert!(
-        true,
-        "timeout recovery execution completed without API calls"
+        !log.events().is_empty(),
+        "OCEL log must record executed timeout recovery steps"
     );
+
+    let src_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut stack = vec![src_dir.clone()];
+    let mut rs_files = Vec::new();
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir).expect("must read bcinr-powl src directory") {
+            let path = entry.expect("dir entry must be readable").path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.extension().and_then(|e| e.to_str()) == Some("rs") {
+                rs_files.push(path);
+            }
+        }
+    }
+    assert!(
+        !rs_files.is_empty(),
+        "must locate bcinr-powl Rust source files under {}",
+        src_dir.display()
+    );
+
+    const FORBIDDEN_TOKENS: &[&str] = &[
+        "api.anthropic",
+        "api.openai",
+        "anthropic",
+        "openai",
+        "reqwest",
+        "ureq",
+        "hyper::",
+        "isahc",
+        "surf::",
+        "tcpstream",
+        "std::net::",
+        "generativelanguage",
+        "chatgpt",
+        "ollama",
+    ];
+
+    let mut checked_rel_paths = std::collections::BTreeSet::new();
+    for path in &rs_files {
+        let rel = path
+            .strip_prefix(&src_dir)
+            .expect("source file must live under src/")
+            .to_string_lossy()
+            .replace('\\', "/");
+        let content = std::fs::read_to_string(path)
+            .unwrap_or_else(|err| panic!("failed to read {}: {}", path.display(), err));
+        let lower = content.to_ascii_lowercase();
+        for token in FORBIDDEN_TOKENS {
+            assert!(
+                !lower.contains(token),
+                "forbidden LLM/HTTP client token `{}` found in {}",
+                token,
+                rel
+            );
+        }
+        checked_rel_paths.insert(rel);
+    }
+
+    for exercised_module in ["lib.rs", "compiler.rs", "scheduler.rs", "ocel.rs", "tape.rs"] {
+        assert!(
+            checked_rel_paths.contains(exercised_module),
+            "expected exercised bcinr-powl module `{}` to be read and checked",
+            exercised_module
+        );
+    }
 }
 
 /// Test 7: Timeout Recovery Conformance Against Tape

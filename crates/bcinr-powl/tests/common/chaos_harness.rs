@@ -332,7 +332,6 @@ pub fn run_with_reorder_injection(
 #[derive(Clone, Debug)]
 pub struct ReorderExecResult {
     pub all_fired: u64,
-    #[allow(dead_code)]
     pub ticks_executed: u32,
     pub final_state: ExecutionSnapshot,
     /// Violations found during execution
