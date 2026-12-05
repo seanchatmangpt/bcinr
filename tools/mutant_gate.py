@@ -35,12 +35,6 @@ def main() -> int:
             failures.append((mutant, "SURVIVED", "suite passed under the mutant"))
             print(f"{mutant}: SURVIVED — suite passed under the mutant")
         else:
-            combined = (run_out.stdout or "") + (run_out.stderr or "")
-            killed = sum(
-                1
-                for line in combined.splitlines()
-                if "... FAILED" in line or line.strip().startswith("failures:")
-            )
             print(f"{mutant}: KILLED (suite exit {run_out.returncode})")
     if failures:
         print()
