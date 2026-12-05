@@ -54,7 +54,7 @@ Found by adversarial review of the CMCA-104 differential-tolerance fix.
   other named candidate boundary sources (MWU admission threshold, dwell-time
   gate) were never independently checked.
 - CI coverage: confirmed by grep across `.github/workflows/ci.yml`,
-  `post-pr13-audit.yml`, `exhaustive.yml`,
+  `exhaustive.yml`, and
   `repair-post-integration-verification-v2.yml` — none set `PROPTEST_CASES`
   for the `differential` test specifically (other suites in this repo do use
   `PROPTEST_CASES=4096`, confirming the mechanism is known and just not
