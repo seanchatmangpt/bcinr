@@ -462,7 +462,6 @@ pub fn validate_plan_numeric(
 /// Numeric-complete extension of [`eval_condition`]: identical on every
 /// boolean-only variant, and now genuinely evaluates `Compare` against
 /// `numeric_state` instead of refusing with `NumericConditionUnchecked`.
-#[allow(clippy::too_many_arguments)]
 fn eval_condition_numeric(
     cond: &PddlCondition,
     state: &BTreeSet<Pddl8GroundAtom>,
@@ -618,7 +617,6 @@ fn eval_numeric_expr(
 
 /// Apply one effect (boolean or numeric, possibly wrapped in `When`/
 /// `Forall`/`Timed`) to `state`/`numeric_state` in place.
-#[allow(clippy::too_many_arguments)]
 fn apply_effect(
     effect: &PddlEffect,
     state: &mut BTreeSet<Pddl8GroundAtom>,

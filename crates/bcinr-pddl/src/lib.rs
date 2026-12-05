@@ -67,6 +67,7 @@ pub mod rdf_pddl;
 pub mod resource_ledger;
 pub mod schedule_analysis;
 pub mod search;
+#[cfg(any(feature = "mfw-planner", test))]
 mod semantic_features;
 mod sexpr;
 #[cfg(feature = "mfw-planner")]

@@ -47,13 +47,6 @@ pub struct GroundProblem {
     pub initial_fn_values: HashMap<String, f64>,
     pub goal: Vec<Pddl8GroundAtom>,
     pub actions: Vec<Pddl8GroundAction>,
-    /// Parallel structure to `actions`: full PddlEffect list for each action
-    /// (Pddl8GroundAction only stores atoms, not numeric effects). Unread
-    /// until the widened effect model (independence test extension, plan
-    /// task S3) reads conditional/numeric effects off it; scheduled to be
-    /// removed with the rest of the temporal rail otherwise.
-    #[allow(dead_code)]
-    action_effects: Vec<Vec<PddlEffect>>,
     /// precondition atom -> indices of actions that require it. Lets
     /// `find_plan`'s BFS only consider actions that could possibly apply at
     /// a given state instead of linearly scanning every ground action.
@@ -263,16 +256,11 @@ impl GroundProblem {
             .map(|(f, v)| (fn_key(f), *v))
             .collect();
 
-        // Initialize action_effects: empty for now since Pddl8ActionSchema
-        // doesn't expose full PddlEffect objects (only atoms).
-        let action_effects = vec![vec![]; actions.len()];
-
         Ok(Self {
             initial_state,
             initial_fn_values,
             goal,
             actions,
-            action_effects,
             action_index,
             always_applicable,
             constraints,
@@ -1406,73 +1394,52 @@ fn eval_quantifier(
     quant_domain: &QuantifierDomain,
     require_all: bool,
 ) -> bool {
-    // 8 params: threading (idx, vars, binding) for the recursive-bind state
-    // plus (body, state, fn_vals, quant_domain, require_all) unchanged
-    // through every level. A context struct would remove one clippy warning
-    // at the cost of an extra type for a single small private helper —
-    // not worth it here.
-    #[allow(clippy::too_many_arguments)]
+    struct EvalQuantifierCtx<'a> {
+        vars: &'a [(String, String)],
+        body: &'a PddlCondition,
+        state: &'a BTreeSet<Pddl8GroundAtom>,
+        fn_vals: &'a HashMap<String, f64>,
+        quant_domain: &'a QuantifierDomain,
+        require_all: bool,
+    }
+
     fn recurse(
         idx: usize,
-        vars: &[(String, String)],
         binding: &mut HashMap<String, String>,
-        body: &PddlCondition,
-        state: &BTreeSet<Pddl8GroundAtom>,
-        fn_vals: &HashMap<String, f64>,
-        quant_domain: &QuantifierDomain,
-        require_all: bool,
+        ctx: &EvalQuantifierCtx<'_>,
     ) -> bool {
-        if idx == vars.len() {
-            let bound_body = subst_condition(body, binding);
-            return eval_condition(&bound_body, state, fn_vals, quant_domain);
+        if idx == ctx.vars.len() {
+            let bound_body = subst_condition(ctx.body, binding);
+            return eval_condition(&bound_body, ctx.state, ctx.fn_vals, ctx.quant_domain);
         }
-        let (var_name, required_type) = &vars[idx];
-        let candidates = quant_domain.candidates(required_type);
-        if require_all {
+        let (var_name, required_type) = &ctx.vars[idx];
+        let candidates = ctx.quant_domain.candidates(required_type);
+        if ctx.require_all {
             candidates.into_iter().all(|obj| {
                 binding.insert(var_name.clone(), obj.clone());
-                let r = recurse(
-                    idx + 1,
-                    vars,
-                    binding,
-                    body,
-                    state,
-                    fn_vals,
-                    quant_domain,
-                    require_all,
-                );
+                let r = recurse(idx + 1, binding, ctx);
                 binding.remove(var_name);
                 r
             })
         } else {
             candidates.into_iter().any(|obj| {
                 binding.insert(var_name.clone(), obj.clone());
-                let r = recurse(
-                    idx + 1,
-                    vars,
-                    binding,
-                    body,
-                    state,
-                    fn_vals,
-                    quant_domain,
-                    require_all,
-                );
+                let r = recurse(idx + 1, binding, ctx);
                 binding.remove(var_name);
                 r
             })
         }
     }
     let mut binding = HashMap::new();
-    recurse(
-        0,
+    let ctx = EvalQuantifierCtx {
         vars,
-        &mut binding,
         body,
         state,
         fn_vals,
         quant_domain,
         require_all,
-    )
+    };
+    recurse(0, &mut binding, &ctx)
 }
 
 /// Collect all OverAll conditions from a (possibly timed) condition.
@@ -1601,53 +1568,50 @@ fn apply_effect_ground(
         }
         PddlEffect::Forall { vars, effects } => {
             // Iterate over all possible bindings and apply effects for each
-            #[allow(clippy::too_many_arguments)]
+            struct ForallEffectsCtx<'a> {
+                vars: &'a [(String, String)],
+                effects: &'a [PddlEffect],
+                quant_domain: &'a QuantifierDomain,
+                derived: &'a [GroundDerivedPredicate],
+            }
+
             fn apply_forall_effects(
                 idx: usize,
-                vars: &[(String, String)],
                 binding: &mut HashMap<String, String>,
-                effects: &[PddlEffect],
                 state: &mut BTreeSet<Pddl8GroundAtom>,
                 fn_vals: &mut HashMap<String, f64>,
-                quant_domain: &QuantifierDomain,
-                derived: &[GroundDerivedPredicate],
+                ctx: &ForallEffectsCtx<'_>,
             ) {
-                if idx == vars.len() {
+                if idx == ctx.vars.len() {
                     // Apply effects with current binding
-                    for e in effects {
+                    for e in ctx.effects {
                         let bound_e = subst_effect(e, binding);
-                        apply_effect_ground(&bound_e, state, fn_vals, quant_domain, derived);
+                        apply_effect_ground(
+                            &bound_e,
+                            state,
+                            fn_vals,
+                            ctx.quant_domain,
+                            ctx.derived,
+                        );
                     }
                     return;
                 }
-                let (var_name, required_type) = &vars[idx];
-                let candidates = quant_domain.candidates(required_type);
+                let (var_name, required_type) = &ctx.vars[idx];
+                let candidates = ctx.quant_domain.candidates(required_type);
                 for obj in candidates {
                     binding.insert(var_name.clone(), obj.clone());
-                    apply_forall_effects(
-                        idx + 1,
-                        vars,
-                        binding,
-                        effects,
-                        state,
-                        fn_vals,
-                        quant_domain,
-                        derived,
-                    );
+                    apply_forall_effects(idx + 1, binding, state, fn_vals, ctx);
                     binding.remove(var_name);
                 }
             }
             let mut binding = HashMap::new();
-            apply_forall_effects(
-                0,
+            let ctx = ForallEffectsCtx {
                 vars,
-                &mut binding,
                 effects,
-                state,
-                fn_vals,
                 quant_domain,
                 derived,
-            );
+            };
+            apply_forall_effects(0, &mut binding, state, fn_vals, &ctx);
         }
         PddlEffect::Timed(_, inner) => {
             apply_effect_ground(inner, state, fn_vals, quant_domain, derived)
