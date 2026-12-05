@@ -52,13 +52,17 @@ fn main() {
         // skipped: structural rejection is a verdict too, and the oracle may
         // well accept it.
         let record = match WfNet::new(places, transitions, arcs("pt"), arcs("tp"), "i", "o") {
-            Err(e) => format!(r#"{{"name":"{name}","verdict":"refused","detail":"NetError: {e}"}}"#),
+            Err(e) => {
+                format!(r#"{{"name":"{name}","verdict":"refused","detail":"NetError: {e}"}}"#)
+            }
             Ok(net) => match convert(&net) {
                 Ok(model) => {
                     let detail = format!("{model:?}");
                     let detail: String = detail.chars().take(120).collect();
-                    format!(r#"{{"name":"{name}","verdict":"converted","detail":"{}"}}"#,
-                            detail.replace('"', "'"))
+                    format!(
+                        r#"{{"name":"{name}","verdict":"converted","detail":"{}"}}"#,
+                        detail.replace('"', "'")
+                    )
                 }
                 Err(refusal) => format!(
                     r#"{{"name":"{name}","verdict":"refused","detail":"{}"}}"#,
