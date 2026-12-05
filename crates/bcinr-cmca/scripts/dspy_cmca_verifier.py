@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from pathlib import Path
 from typing import Any
 
 try:
@@ -132,7 +133,7 @@ if __name__ == "__main__":
 
     binary_path = os.environ.get(
         "CMCA_ALLOCATE_CLI_BIN",
-        "/Users/sac/bcinr/target/debug/cmca_allocate_cli",
+        str(Path(__file__).resolve().parents[3] / "target" / "debug" / "cmca_allocate_cli"),
     )
 
     if not os.environ.get("GROQ_API_KEY"):

@@ -42,7 +42,7 @@ TAMPER_INDEX = 0
 def _binary_path() -> str:
     return os.environ.get(
         "CMCA_ALLOCATE_CLI_BIN",
-        "/Users/sac/bcinr/target/debug/cmca_allocate_cli",
+        str(Path(__file__).resolve().parents[3] / "target" / "debug" / "cmca_allocate_cli"),
     )
 
 
