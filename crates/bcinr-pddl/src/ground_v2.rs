@@ -810,37 +810,77 @@ fn ground_numeric_effect(
     }
 }
 
+#[derive(Clone, Copy)]
+struct EvalContext<'a> {
+    state: &'a ExactState,
+    objects: &'a [String],
+    type_index: &'a TypeIndex,
+}
+
 fn eval_condition(
     condition: &PddlCondition,
     state: &ExactState,
     objects: &[String],
     type_index: &TypeIndex,
 ) -> bool {
+    let ctx = EvalContext {
+        state,
+        objects,
+        type_index,
+    };
+    eval_condition_env(condition, ctx, &mut Vec::new())
+}
+
+fn resolve_arg<'a>(arg: &'a str, env: &[(&str, &'a str)]) -> &'a str {
+    env.iter()
+        .rev()
+        .find_map(|(var, val)| (*var == arg).then_some(*val))
+        .unwrap_or(arg)
+}
+
+fn eval_condition_env<'a>(
+    condition: &'a PddlCondition,
+    ctx: EvalContext<'a>,
+    env: &mut Vec<(&'a str, &'a str)>,
+) -> bool {
     match condition {
         PddlCondition::Atom(atom) if atom.pred == "=" && atom.args.len() == 2 => {
-            atom.args[0] == atom.args[1]
+            resolve_arg(&atom.args[0], env) == resolve_arg(&atom.args[1], env)
         }
-        PddlCondition::Atom(atom) => state.facts.contains(&atom_to_ground(atom)),
-        PddlCondition::Not(inner) => !eval_condition(inner, state, objects, type_index),
+        PddlCondition::Atom(atom) => {
+            if env.is_empty() {
+                ctx.state.facts.contains(&atom_to_ground(atom))
+            } else {
+                let grounded = Pddl8GroundAtom {
+                    pred: atom.pred.clone(),
+                    args: atom
+                        .args
+                        .iter()
+                        .map(|arg| resolve_arg(arg, env).to_owned())
+                        .collect(),
+                };
+                ctx.state.facts.contains(&grounded)
+            }
+        }
+        PddlCondition::Not(inner) => !eval_condition_env(inner, ctx, env),
         PddlCondition::And(parts) => parts
             .iter()
-            .all(|part| eval_condition(part, state, objects, type_index)),
+            .all(|part| eval_condition_env(part, ctx, env)),
         PddlCondition::Or(parts) => parts
             .iter()
-            .any(|part| eval_condition(part, state, objects, type_index)),
+            .any(|part| eval_condition_env(part, ctx, env)),
         PddlCondition::Imply(left, right) => {
-            !eval_condition(left, state, objects, type_index)
-                || eval_condition(right, state, objects, type_index)
+            !eval_condition_env(left, ctx, env) || eval_condition_env(right, ctx, env)
         }
         PddlCondition::Forall { vars, body } => {
-            eval_quantified(vars, body, state, objects, type_index, true)
+            eval_quantified_bindings(vars, 0, body, ctx, env, true)
         }
         PddlCondition::Exists { vars, body } => {
-            eval_quantified(vars, body, state, objects, type_index, false)
+            eval_quantified_bindings(vars, 0, body, ctx, env, false)
         }
         PddlCondition::Compare(left, operator, right) => {
-            let left = eval_numeric(left, state);
-            let right = eval_numeric(right, state);
+            let left = eval_numeric_env(left, ctx.state, env);
+            let right = eval_numeric_env(right, ctx.state, env);
             match operator {
                 CompareOp::Ge => left >= right,
                 CompareOp::Le => left <= right,
@@ -849,58 +889,61 @@ fn eval_condition(
                 CompareOp::Eq => (left - right).abs() < 1e-9,
             }
         }
-        PddlCondition::Timed(_, inner) => eval_condition(inner, state, objects, type_index),
+        PddlCondition::Timed(_, inner) => eval_condition_env(inner, ctx, env),
     }
 }
 
-fn eval_quantified(
-    vars: &[(String, String)],
-    body: &PddlCondition,
-    state: &ExactState,
-    objects: &[String],
-    type_index: &TypeIndex,
+fn eval_quantified_bindings<'a>(
+    variables: &'a [(String, String)],
+    index: usize,
+    body: &'a PddlCondition,
+    ctx: EvalContext<'a>,
+    env: &mut Vec<(&'a str, &'a str)>,
     require_all: bool,
 ) -> bool {
-    let candidates = vars
-        .iter()
-        .map(|(_, required)| {
-            objects
-                .iter()
-                .filter(|object| type_index.satisfies(object, required))
-                .cloned()
-                .collect::<Vec<_>>()
-        })
-        .collect::<Vec<_>>();
-    let mut results = Vec::new();
-    enumerate_bindings(vars, &candidates, 0, &mut BTreeMap::new(), &mut |binding| {
-        results.push(eval_condition(
-            &subst_condition(body, binding),
-            state,
-            objects,
-            type_index,
-        ));
-    });
-    if require_all {
-        results.into_iter().all(|result| result)
-    } else {
-        results.into_iter().any(|result| result)
+    if index == variables.len() {
+        return eval_condition_env(body, ctx, env);
     }
+    let (variable, required) = &variables[index];
+    for object in ctx.objects {
+        if !ctx.type_index.satisfies(object, required) {
+            continue;
+        }
+        env.push((variable.as_str(), object.as_str()));
+        let matched =
+            eval_quantified_bindings(variables, index + 1, body, ctx, env, require_all);
+        env.pop();
+        if require_all && !matched {
+            return false;
+        }
+        if !require_all && matched {
+            return true;
+        }
+    }
+    require_all
 }
 
 fn eval_numeric(expression: &NumericExpr, state: &ExactState) -> f64 {
+    eval_numeric_env(expression, state, &[])
+}
+
+fn eval_numeric_env(expression: &NumericExpr, state: &ExactState, env: &[(&str, &str)]) -> f64 {
     match expression {
         NumericExpr::Number(value) => *value,
         NumericExpr::FunctionTerm(name, args) => {
             let key = if args.is_empty() {
                 name.clone()
-            } else {
+            } else if env.is_empty() {
                 format!("{}({})", name, args.join(","))
+            } else {
+                let resolved: Vec<&str> = args.iter().map(|arg| resolve_arg(arg, env)).collect();
+                format!("{}({})", name, resolved.join(","))
             };
             state.functions.get(&key).copied().unwrap_or(0.0)
         }
         NumericExpr::BinOp { op, lhs, rhs } => {
-            let left = eval_numeric(lhs, state);
-            let right = eval_numeric(rhs, state);
+            let left = eval_numeric_env(lhs, state, env);
+            let right = eval_numeric_env(rhs, state, env);
             match op {
                 NumericOp::Add => left + right,
                 NumericOp::Sub => left - right,
@@ -914,7 +957,7 @@ fn eval_numeric(expression: &NumericExpr, state: &ExactState) -> f64 {
                 }
             }
         }
-        NumericExpr::Neg(inner) => -eval_numeric(inner, state),
+        NumericExpr::Neg(inner) => -eval_numeric_env(inner, state, env),
     }
 }
 

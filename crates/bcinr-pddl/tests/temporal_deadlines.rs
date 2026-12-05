@@ -5,7 +5,6 @@
 //! 2. Plans violating deadlines are refused
 //! 3. The canonical LogicalTime type is used consistently
 
-#[cfg(feature = "mfw-planner")]
 mod deadline_tests {
     use bcinr_mfw_ir::PlannerOutcome;
     use bcinr_pddl::{domain_from_pddl, problem_from_pddl, GroundTemporalProblem, LogicalTime};
@@ -212,13 +211,5 @@ mod deadline_tests {
         assert!(t1 < t2);
         assert!(t1 <= t1);
         assert!(t2 > t1);
-    }
-}
-
-#[cfg(not(feature = "mfw-planner"))]
-mod placeholder {
-    #[test]
-    fn feature_not_enabled() {
-        // Placeholder test when mfw-planner feature is not enabled
     }
 }

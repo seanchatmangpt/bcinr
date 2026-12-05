@@ -82,6 +82,81 @@ name = "mutant_kill_g4"
 path = "tests/mutant_kill_g4.rs"
 required-features = ["mfw-planner"]
 
+[[test]]
+name = "cmca_f_priority_production_reachability"
+path = "tests/cmca_f_priority_production_reachability.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "cmca_g_allocation_identity_and_replay_closure"
+path = "tests/cmca_g_allocation_identity_and_replay_closure.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "derived_concurrency"
+path = "tests/derived_concurrency.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "domain_registry_chicago"
+path = "tests/domain_registry_chicago.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "downstream_cognitive"
+path = "tests/downstream_cognitive.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "downstream_pddl_powl"
+path = "tests/downstream_pddl_powl.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "embedded_workflow"
+path = "tests/embedded_workflow.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "mfw_capacity2_fixture"
+path = "tests/mfw_capacity2_fixture.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "policy_combinators_chicago"
+path = "tests/policy_combinators_chicago.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "release_automation_chicago"
+path = "tests/release_automation_chicago.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "sched_001_concurrency_guard_characterization"
+path = "tests/sched_001_concurrency_guard_characterization.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "ticket_15_ecosystem_join"
+path = "tests/ticket_15_ecosystem_join.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "undeclared_semantics"
+path = "tests/undeclared_semantics.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "workflow_application_chicago"
+path = "tests/workflow_application_chicago.rs"
+required-features = ["mfw-planner"]
+
+[[test]]
+name = "workflow_cmd_chicago"
+path = "tests/workflow_cmd_chicago.rs"
+required-features = ["mfw-planner"]
+
 [[bench]]
 name = "pddl_80_20"
 path = "benches/pddl_80_20.rs"
