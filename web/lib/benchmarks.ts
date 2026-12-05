@@ -100,21 +100,39 @@ export async function getCriterionResults(): Promise<{
   };
 }
 
-/** Read bench function names from the source files (no execution needed). */
+/** Read #[divan::bench] function names from workspace crate bench sources (no execution needed). */
 export async function getBenchFunctionNames(): Promise<string[]> {
-  const benchDir = path.join(REPO_ROOT, "crates/bcinr-logic/benches");
-  let entries: string[];
+  const cratesDir = path.join(REPO_ROOT, "crates");
+  let crateEntries;
   try {
-    entries = await fs.readdir(benchDir);
+    crateEntries = await fs.readdir(cratesDir, { withFileTypes: true });
   } catch {
     return [];
   }
-  const files = entries.filter((f) => f.endsWith(".rs"));
+
+  const benchFnRe =
+    /#\[divan::bench(?:\((?:[^()]|\([^()]*\))*\))?\]\s*(?:pub\s+)?(?:async\s+)?fn\s+([a-zA-Z0-9_]+)/g;
   const names: string[] = [];
-  for (const f of files) {
-    const src = await fs.readFile(path.join(benchDir, f), "utf8");
-    const matches = [...src.matchAll(/bench_function\("([^"]+)"/g)];
-    for (const m of matches) names.push(m[1]);
+
+  for (const entry of crateEntries) {
+    if (!entry.isDirectory()) continue;
+    const benchDir = path.join(cratesDir, entry.name, "benches");
+    let files: string[];
+    try {
+      files = (await fs.readdir(benchDir)).filter((f) => f.endsWith(".rs"));
+    } catch {
+      continue;
+    }
+    for (const f of files) {
+      try {
+        const src = await fs.readFile(path.join(benchDir, f), "utf8");
+        for (const m of src.matchAll(benchFnRe)) {
+          names.push(m[1]);
+        }
+      } catch {
+        continue;
+      }
+    }
   }
   return [...new Set(names)].sort();
 }

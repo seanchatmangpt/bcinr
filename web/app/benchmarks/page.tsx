@@ -1,7 +1,7 @@
 /**
  * Benchmarks page — RSC.
- * Primary data: criterion JSON from target/criterion/ (real measured ns values).
- * Fallback: bench function names from bcinr-bench/benches/*.rs source files.
+ * Primary data: optional captured timing JSON (if present).
+ * Fallback: #[divan::bench] function names from workspace crates/ benches/ sources.
  * Never shows placeholder numbers.
  */
 
@@ -29,12 +29,12 @@ export default async function BenchmarksPage() {
       {criterion.hasCriterionData ? (
         <>
           <p>
-            Criterion results from <code>target/criterion/</code> —{" "}
-            {criterion.totalBenches} measurements captured.
+            Captured benchmark timing results —{" "}
+            {criterion.totalBenches} measurements loaded.
           </p>
           <div className="source-notice">
-            Data source: criterion estimates.json (real measured ns). Run{" "}
-            <code>cargo bench</code> to refresh.
+            Data source: captured benchmark timing estimates (real measured ns). Run{" "}
+            <code>cargo bench</code> to refresh the <code>divan</code> suite.
           </div>
 
           <div className="stats-grid" style={{ marginBottom: 32 }}>
@@ -100,14 +100,14 @@ export default async function BenchmarksPage() {
       ) : (
         <>
           <p>
-            No criterion output found in <code>target/criterion/</code>. Benchmarks
-            have not been run yet — showing registered benchmark function names from
-            source.
+            Benchmarks in this workspace use <code>divan</code> across{" "}
+            <code>crates/*/benches/*.rs</code> — no captured timing report is
+            present yet, showing registered <code>#[divan::bench]</code>{" "}
+            function names from source.
           </p>
           <div className="source-notice">
-            Run <code>cargo bench</code> from the repo root to populate real timing
-            data. This page will then show measured nanosecond values from
-            criterion's estimates.json files.
+            Run <code>cargo bench</code> from the repo root to execute the{" "}
+            <code>divan</code> benchmark suite across workspace crates.
           </div>
 
           <div className="stats-grid" style={{ marginBottom: 32 }}>
@@ -125,8 +125,9 @@ export default async function BenchmarksPage() {
 
           <h2>Registered Benchmark Functions ({benchNames.length})</h2>
           <p style={{ fontSize: 11 }}>
-            These names are read from <code>bcinr-bench/benches/*.rs</code> source
-            files — real bench registrations, no generated list.
+            These names are read from <code>crates/*/benches/*.rs</code>{" "}
+            <code>#[divan::bench]</code> definitions — real bench registrations,
+            no generated list.
           </p>
           <div className="algo-grid">
             {benchNames.map((name) => (

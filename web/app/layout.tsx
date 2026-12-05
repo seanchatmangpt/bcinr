@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "bcinr — Branchless C in Rust",
   description:
-    "Live view of the bcinr algorithmic library: 308 branchless primitives, rendered from real source.",
+    "Live view of the bcinr algorithmic library: branchless primitives, rendered from real source.",
 };
 
 export default function RootLayout({

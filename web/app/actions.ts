@@ -10,7 +10,7 @@
 import fs from "fs/promises";
 import path from "path";
 
-const CACHE_PATH = path.resolve(process.cwd(), "../.test-cache.json");
+const CACHE_PATH = path.resolve(process.cwd(), ".test-cache.json");
 
 export async function saveTestStats(stats: {
   passed: number;

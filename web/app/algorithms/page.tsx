@@ -31,7 +31,7 @@ export default async function AlgorithmsPage() {
 
       <TierSection title="Tier 1 (1–100)" tierClass="tier-1" label="T1" names={tier1} offset={0} />
       <TierSection title="Tier 2 (101–200)" tierClass="tier-2" label="T2" names={tier2} offset={100} />
-      <TierSection title="Tier 3 (201–{names.length})" tierClass="tier-3" label="T3" names={tier3} offset={200} />
+      <TierSection title={`Tier 3 (201–${names.length})`} tierClass="tier-3" label="T3" names={tier3} offset={200} />
     </>
   );
 }
