@@ -2,18 +2,13 @@
 //!
 //! # Nightly features
 //!
-//! - `adt_const_params`: allows [`crate::typestate::TopologyKind`] as a const
-//!   generic parameter.
-//! - `generic_const_exprs`: enables `[u64; N]` in const generic position,
-//!   unlocking compile-time topology encoding in [`const_scheduler`] and
-//!   512-op wide tapes in [`scheduler_wide`].
+//! - `adt_const_params`: allows [`crate::typestate::TopologyKind`] and fixed
+//!   `[u64; MAX_OPS]` arrays as const generic parameters.
 //!
 //! The recursive POWL 2.0 model is defined in [`powl2`]. Both hand-authored
 //! POWL 2.0 and planner-output POWL v2 compile to an executable v2 tape;
 //! neither requires conversion through the legacy scheduler representation.
 #![feature(adt_const_params)]
-#![feature(generic_const_exprs)]
-#![allow(incomplete_features)] // generic_const_exprs is still being stabilised
 
 pub mod ocel;
 pub use ocel::ConformanceResult;
