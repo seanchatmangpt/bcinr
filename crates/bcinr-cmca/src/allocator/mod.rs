@@ -347,7 +347,7 @@ macro_rules! unroll_5_static {
 }
 
 use crate::fixed::{NonNegativeFixed, SignedFixed};
-use crate::generated::consequence_mass::case_studies::{
+use crate::projections::consequence_mass::case_studies::{
     LensSpec, PackedSemanticState, FACTOR_ACCESS_FREQUENCY, FACTOR_BUSINESS_VALUE,
     FACTOR_DOWNSTREAM_CONSEQUENCE, FACTOR_RECOMPUTATION_COST, FACTOR_RETRIEVAL_DEMAND,
     FACTOR_SCHEDULING_DEMAND, FACTOR_SEARCH_DEMAND, FACTOR_STANDING, FACTOR_VERIFICATION_COST, K,
@@ -1037,12 +1037,12 @@ impl AdaptiveUpdate<CertifiedLearning> {
         distinguishability: NonNegativeFixed,
         _mode: CertifiedLearning,
     ) -> Option<Self> {
-        let temp_ceil = ((crate::generated::stability_profile::PROFILE
+        let temp_ceil = ((crate::projections::stability_profile::PROFILE
             .temperature_ceiling
             .raw
             * 65536)
             / 1_000_000_000) as u32;
-        let dist_floor = ((crate::generated::stability_profile::PROFILE
+        let dist_floor = ((crate::projections::stability_profile::PROFILE
             .distinguishability_floor
             .raw
             * 65536)
@@ -1805,7 +1805,7 @@ pub fn allocate_in(
     unroll_32_static!(i, {
         digest_match &= const_eq_u32(
             digest[i & 31] as u32,
-            crate::generated::stability_profile::CERTIFICATE_DIGEST[i & 31] as u32,
+            crate::projections::stability_profile::CERTIFICATE_DIGEST[i & 31] as u32,
         );
     });
     let digest_err = const_eq_u32(digest_match, 0) != 0;
@@ -1814,21 +1814,21 @@ pub fn allocate_in(
     unroll_5_static!(i, {
         let mut sum_g_d = 0u128;
         unroll_5_static!(j, {
-            let g_raw = crate::generated::stability_profile::GAIN_MATRIX[i][j].raw as u128;
-            let d_raw = crate::generated::stability_profile::WEIGHT_VECTOR[j].raw as u128;
+            let g_raw = crate::projections::stability_profile::GAIN_MATRIX[i][j].raw as u128;
+            let d_raw = crate::projections::stability_profile::WEIGHT_VECTOR[j].raw as u128;
             sum_g_d += g_raw * d_raw;
         });
         let lhs = sum_g_d / 1_000_000_000;
-        let d_i_raw = crate::generated::stability_profile::WEIGHT_VECTOR[i].raw as u128;
-        let delta_raw = crate::generated::stability_profile::CONTRACTION_MARGIN.raw as u128;
+        let d_i_raw = crate::projections::stability_profile::WEIGHT_VECTOR[i].raw as u128;
+        let delta_raw = crate::projections::stability_profile::CONTRACTION_MARGIN.raw as u128;
         let rhs = d_i_raw - (delta_raw * d_i_raw / 1_000_000_000);
         gd_ok &= lhs <= rhs;
     });
 
     let zeta_w_max_q16 =
-        ((crate::generated::stability_profile::ZETA_W_MAX.raw * 65536) / 1_000_000_000) as u32;
+        ((crate::projections::stability_profile::ZETA_W_MAX.raw * 65536) / 1_000_000_000) as u32;
     let eta_g_min_q16 =
-        ((crate::generated::stability_profile::ETA_G_MIN.raw * 65536) / 1_000_000_000) as u32;
+        ((crate::projections::stability_profile::ETA_G_MIN.raw * 65536) / 1_000_000_000) as u32;
     // CMCA-110: `eta_actual` feeds the explore-floor blend unconditionally
     // (`(NonNegativeFixed::ONE - eta_actual) * p_mu` below), and `sub` is
     // `saturating_sub` -- when `eta_actual.val > NonNegativeFixed::ONE.val`
@@ -1843,7 +1843,7 @@ pub fn allocate_in(
     let lr_err = const_lt_u32(zeta_w_max_q16, zeta.val) != 0;
     let dwell_err = const_lt_u32(
         tau_d,
-        crate::generated::stability_profile::MODE_DWELL_ROUNDS_MIN,
+        crate::projections::stability_profile::MODE_DWELL_ROUNDS_MIN,
     ) != 0;
 
     let mut q_err = false;
@@ -1863,7 +1863,7 @@ pub fn allocate_in(
     let is_zeta_less = const_lt_u32(zeta.val, beta_max.val);
     let beta = NonNegativeFixed::from_bits(const_select_u32(is_zeta_less, zeta.val, beta_max.val));
     let beta_m_max_q16 =
-        ((crate::generated::stability_profile::BETA_M_MAX.raw * 65536) / 1_000_000_000) as u32;
+        ((crate::projections::stability_profile::BETA_M_MAX.raw * 65536) / 1_000_000_000) as u32;
     let beta_err = const_lt_u32(beta_m_max_q16, beta.val) != 0;
 
     let has_error =
@@ -2331,7 +2331,7 @@ pub fn allocate_in(
 /// # Fixed shape: `N = 8`, `K = 4`, `Q = 4` -- not a generic parameter
 ///
 /// This function is compiled against this crate's own `N`, `K`, `Q`
-/// constants ([`crate::generated::consequence_mass::case_studies::N`] `= 8`,
+/// constants ([`crate::projections::consequence_mass::case_studies::N`] `= 8`,
 /// `K = 4`, `Q = 4`), not a caller-chosen size. `N`/`K`/`Q` are plain `const`
 /// items, not `const` generic parameters -- there is no way to call this
 /// function at a different shape without this crate itself being
@@ -2406,8 +2406,8 @@ pub fn allocate_in(
 /// ```rust
 /// use bcinr_cmca::fixed::NonNegativeFixed;
 /// use bcinr_cmca::allocator::{allocate, AdaptiveUpdate, AdmittedControlState, CertificateReceipt, EnvelopeReceipt, OutcomeReceipt, CertifiedLearning};
-/// use bcinr_cmca::generated::consequence_mass::case_studies::{OBJECT_REGISTRY, LENS_REGISTRY, LAMBDA, ETA, N, Q};
-/// use bcinr_cmca::generated::stability_profile::CERTIFICATE_DIGEST;
+/// use bcinr_cmca::projections::consequence_mass::case_studies::{OBJECT_REGISTRY, LENS_REGISTRY, LAMBDA, ETA, N, Q};
+/// use bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST;
 ///
 /// let mut weights = [[NonNegativeFixed::ONE; 2 * Q]; N];
 /// let payoffs = [[NonNegativeFixed::ZERO; 2 * Q]; N];

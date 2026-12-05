@@ -50,10 +50,10 @@ use bcinr_cmca::allocator::{
 use bcinr_cmca::cascade::{consequence_mass, escort_weight, CascadeRefusal, CascadeTree};
 use bcinr_cmca::escort::{escort_distribution, EscortRefusal};
 use bcinr_cmca::fixed::{NonNegativeFixed, SignedFixed};
-use bcinr_cmca::generated::consequence_mass::case_studies::{
+use bcinr_cmca::projections::consequence_mass::case_studies::{
     ETA, LENS_REGISTRY, N, OBJECT_REGISTRY, Q,
 };
-use bcinr_cmca::generated::stability_profile::CERTIFICATE_DIGEST;
+use bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST;
 
 // ---------------------------------------------------------------------
 // D2: classification vocabulary (test-local -- see the plan for why this
@@ -376,7 +376,7 @@ fn allocate_in_refuses_out_of_range_q_without_proof() {
     let mut lenses = LENS_REGISTRY;
     lenses[0].q = SignedFixed::from_bits(3 * 65536); // q=3, outside the declared [-2,2]
 
-    let lambda = bcinr_cmca::generated::consequence_mass::case_studies::LAMBDA;
+    let lambda = bcinr_cmca::projections::consequence_mass::case_studies::LAMBDA;
     let mut weights = [[NonNegativeFixed::ONE; 2 * Q]; N];
     let payoffs = [[NonNegativeFixed::ZERO; 2 * Q]; N];
     let mut last_switch_t = 0;
@@ -422,7 +422,7 @@ fn allocate_in_refuses_out_of_range_q_without_proof() {
 /// the proof=Some path. See `allocate_in`'s CMCA-103 comment.
 #[test]
 fn hostile_mu_cost_baseline_now_refuses_instead_of_degenerate_fallback() {
-    let lambda = bcinr_cmca::generated::consequence_mass::case_studies::LAMBDA;
+    let lambda = bcinr_cmca::projections::consequence_mass::case_studies::LAMBDA;
     let mut weights = [[NonNegativeFixed::ONE; 2 * Q]; N];
     let payoffs = [[NonNegativeFixed::ZERO; 2 * Q]; N];
     let mut last_switch_t = 0;
@@ -467,7 +467,7 @@ fn hostile_mu_cost_baseline_now_refuses_instead_of_degenerate_fallback() {
 /// for this degenerate regime on the proof=None path.
 #[test]
 fn allocate_in_now_has_a_typed_refusal_for_the_former_degenerate_fallback_regime() {
-    let lambda = bcinr_cmca::generated::consequence_mass::case_studies::LAMBDA;
+    let lambda = bcinr_cmca::projections::consequence_mass::case_studies::LAMBDA;
     let mut weights = [[NonNegativeFixed::ONE; 2 * Q]; N];
     let payoffs = [[NonNegativeFixed::ZERO; 2 * Q]; N];
     let mut last_switch_t = 0;
@@ -524,7 +524,7 @@ fn allocate_in_now_has_a_typed_refusal_for_the_former_degenerate_fallback_regime
 /// discarded the priced allocation via an unflagged underflow.
 #[test]
 fn allocate_in_refuses_eta_above_one_without_proof() {
-    let lambda = bcinr_cmca::generated::consequence_mass::case_studies::LAMBDA;
+    let lambda = bcinr_cmca::projections::consequence_mass::case_studies::LAMBDA;
     let mut weights = [[NonNegativeFixed::ONE; 2 * Q]; N];
     let payoffs = [[NonNegativeFixed::ZERO; 2 * Q]; N];
     let mut last_switch_t = 0;

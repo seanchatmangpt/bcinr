@@ -18,7 +18,7 @@
 //! single lens.
 //!
 //! The registry below reuses this crate's own compiled-in `N = 8`, `K = 4`,
-//! `Q = 4` shape from `generated::consequence_mass::case_studies` -- see
+//! `Q = 4` shape from `projections::consequence_mass::case_studies` -- see
 //! `allocate`'s own doc comment (and CMCA-108) for why that shape is fixed
 //! rather than caller-generic.
 // These tests deliberately exercise the `#[deprecated]` authority-chain types
@@ -36,10 +36,10 @@ use bcinr_cmca::allocator::{
     EnvelopeReceipt, OutcomeReceipt, StabilityRefusal,
 };
 use bcinr_cmca::fixed::NonNegativeFixed;
-use bcinr_cmca::generated::consequence_mass::case_studies::{
+use bcinr_cmca::projections::consequence_mass::case_studies::{
     ETA, LAMBDA, LENS_REGISTRY, N, OBJECT_REGISTRY, Q,
 };
-use bcinr_cmca::generated::stability_profile::CERTIFICATE_DIGEST;
+use bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST;
 
 /// A trivially-admitted proof of adaptive update, the same construction
 /// `tests/case_studies.rs` uses -- production callers would thread through

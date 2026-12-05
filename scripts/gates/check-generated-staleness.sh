@@ -8,7 +8,7 @@
 # before diffing.
 #
 # In scope (regenerable inside this repo):
-#   crates/bcinr-cmca/src/generated/consequence_mass/{case_studies,generalization}.rs
+#   crates/bcinr-cmca/src/projections/consequence_mass/{case_studies,generalization}.rs
 #     from crates/bcinr-cmca/ontology/{cmca-rdf,generalization}.ttl
 # Out of scope (provenance is the external ggen tool, not generator.py --
 # cannot be regenerated from inside this repo):
@@ -32,6 +32,6 @@ check() {
     rm -f "$tmp"
 }
 
-check ontology/cmca-rdf.ttl src/generated/consequence_mass/case_studies.rs
-check ontology/generalization.ttl src/generated/consequence_mass/generalization.rs
+check ontology/cmca-rdf.ttl src/projections/consequence_mass/case_studies.rs
+check ontology/generalization.ttl src/projections/consequence_mass/generalization.rs
 exit $fail

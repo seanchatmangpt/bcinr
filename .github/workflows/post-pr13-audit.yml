@@ -177,7 +177,7 @@ jobs:
             push:
               branches: [main]
               paths:
-                - 'crates/bcinr-cmca/src/generated/**'
+                - 'crates/bcinr-cmca/src/projections/**'
                 - 'crates/bcinr-cmca/generated-artifact/**'
                 - 'crates/bcinr-cmca/quarantine/**'
                 - 'scripts/gates/**'

@@ -1,6 +1,6 @@
 #![allow(clippy::needless_range_loop)]
 
-use bcinr_cmca::generated::consequence_mass::case_studies::{
+use bcinr_cmca::projections::consequence_mass::case_studies::{
     LensSpec, PackedSemanticState, K, N, Q,
 };
 

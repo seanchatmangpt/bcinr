@@ -1,7 +1,7 @@
 //! # Weighted Small-Gain Theorem: independent numeric verification
 //!
 //! `allocator::allocate`'s `gd_ok` check tests, at runtime, that the constants in
-//! [`crate::generated::stability_profile::PROFILE`] satisfy one specific weighted-diagonal-
+//! [`crate::projections::stability_profile::PROFILE`] satisfy one specific weighted-diagonal-
 //! dominance inequality (for each row $i$: $\sum_j G_{ij} d_j \le (1-\delta) d_i$). That
 //! inequality is the *hypothesis* of the Weighted Small-Gain Theorem the profile is named
 //! after; it is not itself a check that the theorem's *conclusion* -- $\rho(G) \le 1 - \delta$,
@@ -22,7 +22,7 @@
 //! norm instead of the Euclidean norm -- valid because `GAIN_MATRIX` is entrywise
 //! non-negative, so Perron-Frobenius power iteration converges under any vector norm.
 
-use crate::generated::stability_profile::NonNegativeFixed;
+use crate::projections::stability_profile::NonNegativeFixed;
 
 /// Bounded iteration count for the power-iteration spectral-radius estimate.
 pub const SPECTRAL_RADIUS_MAX_ITERATIONS: u32 = 200;
@@ -38,12 +38,12 @@ const LN_SERIES_TERMS: u32 = 24;
 
 const LN_2: f64 = core::f64::consts::LN_2;
 
-/// Converts a `generated::stability_profile::NonNegativeFixed` to `f64`.
+/// Converts a `projections::stability_profile::NonNegativeFixed` to `f64`.
 ///
 /// No existing fixed-point-to-`f64` conversion exists on either `NonNegativeFixed` type in
 /// this crate (checked `fixed.rs`: it defines `to_bits`/`to_num`/`log2` on the Q16.16
 /// `crate::fixed::NonNegativeFixed`, but no `f64` path, and that is a different type from
-/// this module's `crate::generated::stability_profile::NonNegativeFixed` anyway). This
+/// this module's `crate::projections::stability_profile::NonNegativeFixed` anyway). This
 /// mirrors the raw/1e9 scale `allocator::allocate`'s `gd_ok` block already uses directly on
 /// `.raw` for these same constants.
 fn raw_to_f64(x: NonNegativeFixed) -> f64 {
@@ -142,7 +142,7 @@ pub fn spectral_radius(matrix: &[[NonNegativeFixed; 5]; 5]) -> f64 {
 /// which a mode switch can grow the certificate/Lyapunov function.
 ///
 /// `chi_max` is a required caller-supplied parameter rather than being read off
-/// [`crate::generated::stability_profile::StabilityProfile`]: none of that struct's fields
+/// [`crate::projections::stability_profile::StabilityProfile`]: none of that struct's fields
 /// clearly represent it. `mode_jump_bound` (0.2 in the real profile) and
 /// `total_homeostatic_radius` (0.12) were checked -- both are dimensionally *additive radii*
 /// in the same normalized envelope as `certified_switching_radius` and
@@ -159,7 +159,7 @@ pub fn minimum_dwell_rounds(contraction_margin: NonNegativeFixed, chi_max: f64) 
 }
 
 /// Independently checks both halves of the Weighted Small-Gain / average-dwell-time
-/// certificate against the real [`crate::generated::stability_profile::PROFILE`] constants:
+/// certificate against the real [`crate::projections::stability_profile::PROFILE`] constants:
 ///
 /// - `.0`: `spectral_radius(PROFILE.gain_matrix) <= 1.0 - delta`, i.e. the theorem's
 ///   *conclusion* actually holds for these numbers (not just the per-row hypothesis
@@ -172,7 +172,7 @@ pub fn minimum_dwell_rounds(contraction_margin: NonNegativeFixed, chi_max: f64) 
 /// for the same reason documented on [`minimum_dwell_rounds`]: no profile field represents
 /// it, and inventing a value would defeat the point of an independent check.
 pub fn stability_profile_is_consistent(chi_max: f64) -> (bool, bool) {
-    let profile = &crate::generated::stability_profile::PROFILE;
+    let profile = &crate::projections::stability_profile::PROFILE;
 
     let rho = spectral_radius(&profile.gain_matrix);
     let delta = raw_to_f64(profile.deterministic_margin);

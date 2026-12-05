@@ -43,7 +43,7 @@ use crate::allocator::{
     ancestor_doubling_table, check_hierarchy_acyclic, clip, compute_pi_kq_for_kq,
 };
 use crate::fixed::{NonNegativeFixed, SignedFixed};
-use crate::generated::consequence_mass::case_studies::{
+use crate::projections::consequence_mass::case_studies::{
     LensSpec, PackedSemanticState, FACTOR_ACCESS_FREQUENCY, FACTOR_BUSINESS_VALUE,
     FACTOR_DOWNSTREAM_CONSEQUENCE, FACTOR_RECOMPUTATION_COST, FACTOR_RETRIEVAL_DEMAND,
     FACTOR_SCHEDULING_DEMAND, FACTOR_SEARCH_DEMAND, FACTOR_STANDING, FACTOR_VERIFICATION_COST, K,
@@ -393,7 +393,7 @@ pub fn verify_allocation_receipt(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::generated::consequence_mass::case_studies::{
+    use crate::projections::consequence_mass::case_studies::{
         ETA, LAMBDA, LENS_REGISTRY, OBJECT_REGISTRY,
     };
     use crate::generated_profile::{ALLOCATOR_MASS_MAX_BITS, ALLOCATOR_MASS_MIN_BITS};
@@ -461,7 +461,7 @@ mod tests {
             &mut last_switch_t,
             &mut prev_mode,
             500,
-            crate::generated::stability_profile::CERTIFICATE_DIGEST,
+            crate::projections::stability_profile::CERTIFICATE_DIGEST,
             None,
         );
         assert!(result.is_ok());

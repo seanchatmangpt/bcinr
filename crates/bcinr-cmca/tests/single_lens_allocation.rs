@@ -35,7 +35,7 @@ use bcinr_cmca::allocator::{
     CertifiedLearning, EnvelopeReceipt, LensSelectionRefusal, OutcomeReceipt,
 };
 use bcinr_cmca::fixed::NonNegativeFixed;
-use bcinr_cmca::generated::consequence_mass::case_studies::{
+use bcinr_cmca::projections::consequence_mass::case_studies::{
     ETA, K, LAMBDA, LENS_REGISTRY, N, OBJECT_REGISTRY, Q,
 };
 
@@ -192,7 +192,7 @@ fn get_proof() -> Option<AdaptiveUpdate<CertifiedLearning>> {
 #[test]
 fn blend_equals_the_lambda_weighted_sum_of_single_lens_results() {
     use bcinr_cmca::allocator::allocate;
-    use bcinr_cmca::generated::stability_profile::CERTIFICATE_DIGEST;
+    use bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST;
 
     let weights = flat_weights();
     let parent = flat_root_parent();
@@ -298,7 +298,7 @@ fn blend_equals_the_lambda_weighted_sum_of_single_lens_results() {
 #[test]
 fn blend_identity_requires_the_post_mwu_update_weights_snapshot() {
     use bcinr_cmca::allocator::allocate;
-    use bcinr_cmca::generated::stability_profile::CERTIFICATE_DIGEST;
+    use bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST;
 
     let pre_call_weights = flat_weights();
     let parent = depth_two_tree_parent();

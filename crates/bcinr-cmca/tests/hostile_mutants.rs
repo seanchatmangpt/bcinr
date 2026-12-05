@@ -236,10 +236,10 @@ use bcinr_cmca::allocator::{
     allocate, AdaptiveUpdate, AdmittedControlState, CertifiedLearning, EnvelopeReceipt,
     OutcomeReceipt, StabilityRefusal,
 };
-use bcinr_cmca::generated::consequence_mass::case_studies::{
+use bcinr_cmca::projections::consequence_mass::case_studies::{
     ETA, LAMBDA, LENS_REGISTRY, N, OBJECT_REGISTRY, Q,
 };
-use bcinr_cmca::generated::stability_profile::CERTIFICATE_DIGEST;
+use bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST;
 
 fn get_proof() -> Option<AdaptiveUpdate<CertifiedLearning>> {
     AdaptiveUpdate::admit_adaptive_update(

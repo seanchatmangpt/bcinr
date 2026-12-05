@@ -34,7 +34,7 @@
 //! [`allocator::allocate`] and [`allocator::allocate_single_lens`] -- this crate's
 //! certified, branchless, allocation-free allocation path -- are compiled
 //! against this crate's own object/measure/lens counts (`N = 8`, `K = 4`,
-//! `Q = 4`, from `generated::consequence_mass::case_studies`), **not**
+//! `Q = 4`, from `projections::consequence_mass::case_studies`), **not**
 //! generic over caller-chosen sizes. A caller can supply different factor
 //! *values* but not a different *shape* without this crate being
 //! regenerated against a different `ontology/*.ttl`. See
@@ -134,7 +134,7 @@ pub mod dme_route;
 #[cfg(feature = "alloc")]
 pub mod escort;
 pub mod fixed;
-pub mod generated;
+pub mod projections;
 pub mod generated_profile;
 pub mod lrc;
 pub mod observatory;

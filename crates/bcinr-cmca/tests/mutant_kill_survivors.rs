@@ -32,10 +32,10 @@ use bcinr_cmca::allocator::{
     CertifiedLearning, EnvelopeReceipt, FeasibleRegion, OutcomeReceipt,
 };
 use bcinr_cmca::fixed::NonNegativeFixed;
-use bcinr_cmca::generated::consequence_mass::case_studies::{
+use bcinr_cmca::projections::consequence_mass::case_studies::{
     LensSpec, PackedSemanticState, LENS_REGISTRY, N, OBJECT_REGISTRY, Q,
 };
-use bcinr_cmca::generated::stability_profile::{CERTIFICATE_DIGEST, MODE_DWELL_ROUNDS_MIN};
+use bcinr_cmca::projections::stability_profile::{CERTIFICATE_DIGEST, MODE_DWELL_ROUNDS_MIN};
 
 const K: usize = 4;
 

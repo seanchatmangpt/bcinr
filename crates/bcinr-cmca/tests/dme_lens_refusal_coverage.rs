@@ -8,7 +8,7 @@
 
 use bcinr_cmca::allocator::{allocate_single_lens, LensSelectionRefusal as LensRefusal};
 use bcinr_cmca::fixed::{NonNegativeFixed, SignedFixed};
-use bcinr_cmca::generated::consequence_mass::case_studies::{LENS_REGISTRY, N, Q};
+use bcinr_cmca::projections::consequence_mass::case_studies::{LENS_REGISTRY, N, Q};
 use bcinr_cmca::{
     select_dme_route, select_gall_route, AuthorityStanding, ConsequenceClass, DmeRouteRefusal,
     DmeRouteRequest, GallRouteRefusal, GallRouteRequest, GallWorkIdentity, LensSelectionRefusal,
@@ -200,7 +200,7 @@ fn single_lens_refuses_q_magnitude_beyond_admitted_bound_exactly() {
 
     // The shipped lens registry is inside the bound: lens 0 selects cleanly.
     assert!(allocate_single_lens(
-        &bcinr_cmca::generated::consequence_mass::case_studies::OBJECT_REGISTRY,
+        &bcinr_cmca::projections::consequence_mass::case_studies::OBJECT_REGISTRY,
         &LENS_REGISTRY,
         0,
         0,
@@ -218,7 +218,7 @@ fn single_lens_refuses_q_magnitude_beyond_admitted_bound_exactly() {
     };
     assert_eq!(
         allocate_single_lens(
-            &bcinr_cmca::generated::consequence_mass::case_studies::OBJECT_REGISTRY,
+            &bcinr_cmca::projections::consequence_mass::case_studies::OBJECT_REGISTRY,
             &inflated,
             0,
             0,

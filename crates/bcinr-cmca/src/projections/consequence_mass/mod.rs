@@ -3,7 +3,7 @@
 //! {cmca-rdf.ttl,generalization.ttl}`. Named `consequence_mass` (not `cmca`)
 //! because this module is only half of what `bcinr-cmca` means by "CMCA"
 //! (Covariance Monitoring and Calibration Assessment, per this crate's own
-//! `lib.rs` doc) -- the other half is `generated::stability_profile`, the
+//! `lib.rs` doc) -- the other half is `projections::stability_profile`, the
 //! gain-matrix stability certificate. `~/mfw`'s own, separately-maintained
 //! ontology docs use the identical `cmca:` RDF vocabulary for this same
 //! consequence-mass-allocation scheme under the bare name "CMCA", which is

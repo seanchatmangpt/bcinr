@@ -40,7 +40,7 @@ const ONE_BITS: u32 = 1 << 16;
 
 /// The N=8 generated case-studies constant, imported so the fixture shape
 /// cannot silently drift from the production profile shape.
-use bcinr_cmca::generated::consequence_mass::case_studies::N as CASE_STUDY_N;
+use bcinr_cmca::projections::consequence_mass::case_studies::N as CASE_STUDY_N;
 
 const TREE_N: usize = CASE_STUDY_N; // 8
 

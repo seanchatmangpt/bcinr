@@ -6,7 +6,7 @@
 //!
 //! This test does not invent a formula for constants that never had one
 //! (`minimum_dwell_rounds`, the "ARBITRARY" bounds -- see the doc comments on
-//! `StabilityProfile` in `src/generated/stability_profile.rs`). It instead
+//! `StabilityProfile` in `src/projections/stability_profile.rs`). It instead
 //! locks down the one real, checkable mathematical property `allocate_in`
 //! (`src/allocator/mod.rs`) actually requires of `gain_matrix` /
 //! `weight_vector` / `deterministic_margin` -- the diagonal-dominance /
@@ -39,10 +39,10 @@ use bcinr_cmca::allocator::{
     EnvelopeReceipt, OutcomeReceipt,
 };
 use bcinr_cmca::fixed::NonNegativeFixed;
-use bcinr_cmca::generated::consequence_mass::case_studies::{
+use bcinr_cmca::projections::consequence_mass::case_studies::{
     ETA, LAMBDA, LENS_REGISTRY, N, OBJECT_REGISTRY, Q,
 };
-use bcinr_cmca::generated::stability_profile::{
+use bcinr_cmca::projections::stability_profile::{
     CERTIFICATE_DIGEST, CONTRACTION_MARGIN, GAIN_MATRIX, MODE_DWELL_ROUNDS_MIN, WEIGHT_VECTOR,
 };
 use bcinr_cmca::stability_theorem::{spectral_radius, stability_profile_is_consistent};

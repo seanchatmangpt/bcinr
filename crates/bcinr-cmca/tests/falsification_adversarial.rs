@@ -2,7 +2,7 @@
 //!
 //! These tests are designed to DISPROVE claims of correctness, using only the
 //! crate's real, externally-visible public API (`allocator`, `fixed`,
-//! `generated::consequence_mass::case_studies`, `observatory`) and real generated fixtures —
+//! `projections::consequence_mass::case_studies`, `observatory`) and real generated fixtures —
 //! no mocks, no doubles. Every assertion is against an actual returned
 //! value or `Result` variant, never a comment describing what a value
 //! "should" be.
@@ -34,10 +34,10 @@ use bcinr_cmca::allocator::{
     CertifiedLearning, EnvelopeReceipt, OutcomeReceipt,
 };
 use bcinr_cmca::fixed::NonNegativeFixed;
-use bcinr_cmca::generated::consequence_mass::case_studies::{
+use bcinr_cmca::projections::consequence_mass::case_studies::{
     ETA, LAMBDA, LENS_REGISTRY, N, OBJECT_REGISTRY, Q,
 };
-use bcinr_cmca::generated::stability_profile::CERTIFICATE_DIGEST;
+use bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST;
 use bcinr_cmca::observatory::{
     evaluate_calibration, MeasurementArtifact, ModeDelta, ObservatoryFlag, SupportStanding,
 };
@@ -399,7 +399,7 @@ fn falsify_certificate_prevents_replay_attacks() {
 fn falsify_qlens_exploitation_always_picks_max() {
     // OBJECT_REGISTRY indices 2-5 (Obj_Activity, Obj_Deployment,
     // Obj_Obligation, Obj_Outcome) have byte-identical factor vectors (see
-    // `src/generated/case_studies.rs`). If the lens-blended allocation
+    // `src/projections/case_studies.rs`). If the lens-blended allocation
     // ever favored one of these arbitrarily (e.g. by array index instead
     // of by factor values), that would be a real correctness bug — a
     // "highest value wins" allocator must treat identically-valued

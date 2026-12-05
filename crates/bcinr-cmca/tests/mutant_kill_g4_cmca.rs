@@ -7,7 +7,7 @@
 //! Mutation 2: Stability check inverted (invert the ≤ inequality)
 //! Mutation 3: Dwell-time -1 (reduce minimum_dwell_rounds)
 
-use bcinr_cmca::generated::stability_profile::{
+use bcinr_cmca::projections::stability_profile::{
     CONTRACTION_MARGIN, GAIN_MATRIX, MODE_DWELL_ROUNDS_MIN, WEIGHT_VECTOR,
 };
 use bcinr_cmca::stability_theorem::minimum_dwell_rounds;

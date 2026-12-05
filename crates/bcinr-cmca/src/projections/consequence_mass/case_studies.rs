@@ -11,7 +11,7 @@ pub const GENERATOR_VERSION: &str = "v1.1.0";
 pub const RDF_INPUT_DIGEST: &str =
     "5f3b550a116aab25628f9e8272ac1348f21d19114eb2cbca11c7c4c9176ebf69";
 pub const GENERATOR_SOURCE_DIGEST: &str =
-    "bf159da344a6d4a2091d150c5a8c4eab5478ca43dafd3c6501d699e8a4027fb6";
+    "ec0dc3537a67afbeb20fa82697a7ba00f06c1a7c453b9cf0ecab0ef587de037a";
 pub const FACTOR_ACCESS_FREQUENCY: usize = 0;
 pub const FACTOR_ACCESS_FREQUENCY_IRI: &str = "cmca:accessFrequency";
 pub const FACTOR_BUSINESS_VALUE: usize = 1;

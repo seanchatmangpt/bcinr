@@ -102,7 +102,7 @@ pub struct StabilityProfile {
     /// NOT currently a real authorization boundary: `allocate_in` (mod.rs)
     /// compares the caller-supplied `digest` argument byte-for-byte against
     /// this same public constant, which any in-process or downstream caller
-    /// can import directly from `bcinr_cmca::generated::stability_profile`
+    /// can import directly from `bcinr_cmca::projections::stability_profile`
     /// (as this crate's own doctest and `allocation_receipt.rs`'s tests
     /// already do) -- so today this is a same-crate round-trip
     /// self-consistency check, not proof of anything about the caller.

@@ -14,7 +14,7 @@ use std::io::{self, Read, Write};
 
 use bcinr_cmca::allocator::allocate;
 use bcinr_cmca::fixed::NonNegativeFixed;
-use bcinr_cmca::generated::consequence_mass::case_studies::{
+use bcinr_cmca::projections::consequence_mass::case_studies::{
     ETA, LAMBDA, LENS_REGISTRY, N, OBJECT_REGISTRY, Q,
 };
 use serde::{Deserialize, Serialize};
@@ -99,7 +99,7 @@ fn run() -> Result<Value, String> {
         &mut last_switch_t,
         &mut prev_mode,
         500,
-        bcinr_cmca::generated::stability_profile::CERTIFICATE_DIGEST,
+        bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST,
         None,
     )
     .map_err(|e| format!("allocate() refused: {e:?}"))?;

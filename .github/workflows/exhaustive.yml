@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'crates/bcinr-cmca/src/generated/**'
+      - 'crates/bcinr-cmca/src/projections/**'
       - 'scripts/gates/**'
     # Removed 2026-10-01 (gate lane, release/26.9.15): 'crates/bcinr-cmca/generated-artifact/**'
     # and 'crates/bcinr-cmca/quarantine/**' -- neither directory exists in the

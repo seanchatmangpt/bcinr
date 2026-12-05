@@ -151,7 +151,7 @@ def main():
         out_path = sys.argv[2]
     else:
         ttl_path = os.path.join(script_dir, 'ontology', 'cmca-rdf.ttl')
-        out_path = os.path.join(script_dir, 'src', 'generated', 'consequence_mass', 'case_studies.rs')
+        out_path = os.path.join(script_dir, 'src', 'projections', 'consequence_mass', 'case_studies.rs')
         
     out_dir = os.path.dirname(out_path)
     if out_dir:

@@ -17,10 +17,10 @@ use bcinr_cmca::allocator::{
     EnvelopeReceipt, OutcomeReceipt,
 };
 use bcinr_cmca::fixed::{NonNegativeFixed, SignedFixed};
-use bcinr_cmca::generated::consequence_mass::case_studies::{
+use bcinr_cmca::projections::consequence_mass::case_studies::{
     LensSpec, PackedSemanticState, K, N, Q,
 };
-use bcinr_cmca::generated::stability_profile::CERTIFICATE_DIGEST;
+use bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST;
 use reference::allocate_f64;
 
 use proptest::prelude::*;
