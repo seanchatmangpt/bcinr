@@ -6,7 +6,6 @@ use core::sync::atomic::{AtomicU32, Ordering};
 #[repr(align(128))]
 struct Padded(AtomicU32);
 
-
 pub struct SpscRing<const N: usize = { 1usize << 8 }> {
     head: Padded,
     tail: Padded,
@@ -62,4 +61,3 @@ impl<const N: usize> Default for SpscRing<N> {
         Self::new()
     }
 }
-

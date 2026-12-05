@@ -56,8 +56,12 @@ mod tests {
 
     #[test]
     fn simd_portable_and_neon_parity() {
-        let a = [0, 1, 2, 0x7f, 0x80, 0xff, 0x55, 0xaa, 10, 20, 30, 40, 200, 250, 255, 1];
-        let b = [0xff, 2, 3, 0x01, 0x80, 0x01, 0xaa, 0x55, 5, 15, 25, 35, 100, 10, 1, 255];
+        let a = [
+            0, 1, 2, 0x7f, 0x80, 0xff, 0x55, 0xaa, 10, 20, 30, 40, 200, 250, 255, 1,
+        ];
+        let b = [
+            0xff, 2, 3, 0x01, 0x80, 0x01, 0xaa, 0x55, 5, 15, 25, 35, 100, 10, 1, 255,
+        ];
 
         assert_eq!(
             simd_portable::and_u8x16(a, b),

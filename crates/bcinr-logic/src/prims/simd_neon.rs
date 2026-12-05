@@ -4,7 +4,6 @@
 #[cfg(target_arch = "aarch64")]
 use core::arch::aarch64::*;
 
-
 #[cfg(target_arch = "aarch64")]
 #[inline]
 #[must_use]
@@ -56,4 +55,3 @@ pub fn add_u8x16(a: [u8; 16], b: [u8; 16]) -> [u8; 16] {
         out
     }
 }
-

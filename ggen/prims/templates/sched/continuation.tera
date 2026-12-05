@@ -32,7 +32,13 @@ impl {{ row.type_name }} {
 
     #[must_use]
     pub const fn new(fn_id: u32) -> Self {
-        Self { fn_id, state: 0, next: Self::NONE, flags: 0, regs: [0; {{ row.n_regs }}] }
+        Self {
+            fn_id,
+            state: 0,
+            next: Self::NONE,
+            flags: 0,
+            regs: [0; {{ row.n_regs }}],
+        }
     }
 
     /// Advance to the next resume point.
@@ -41,4 +47,4 @@ impl {{ row.type_name }} {
         self.state = state;
     }
 }
-{% endfor %}
+{% endfor -%}

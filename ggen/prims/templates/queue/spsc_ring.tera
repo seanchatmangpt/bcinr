@@ -15,7 +15,6 @@ use core::sync::atomic::{AtomicU32, Ordering};
 
 #[repr(align({{ ring[0].pad }}))]
 struct Padded(AtomicU32);
-
 {% for row in ring %}
 pub struct {{ row.type_name }}<const N: usize = { 1usize << {{ row.cap_log2 }} }> {
     head: Padded,
@@ -72,4 +71,4 @@ impl<const N: usize> Default for {{ row.type_name }}<N> {
         Self::new()
     }
 }
-{% endfor %}
+{% endfor -%}

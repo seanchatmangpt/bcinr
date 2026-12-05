@@ -51,9 +51,14 @@ impl Welford {
 }
 
 fn welch_t(a: &Welford, b: &Welford) -> f64 {
-    assert!(a.n as usize >= MIN_N / 4 && b.n as usize >= MIN_N / 4, "too few samples per class");
+    assert!(
+        a.n as usize >= MIN_N / 4 && b.n as usize >= MIN_N / 4,
+        "too few samples per class"
+    );
     let se = (a.var() / a.n + b.var() / b.n).sqrt();
-    if se == 0.0 { return 0.0; }
+    if se == 0.0 {
+        return 0.0;
+    }
     (a.mean - b.mean) / se
 }
 
@@ -69,10 +74,7 @@ impl Xs {
 
 /// Collect cycle counts for both classes (interleaved by random coin), crop the slowest 5%.
 /// Both classes invoke the identical `op(c, r)` so class dispatch never creates I-cache skew.
-fn measure_seeded(
-    seed: u64,
-    op: &mut impl FnMut(u64, u64) -> u64,
-) -> f64 {
+fn measure_seeded(seed: u64, op: &mut impl FnMut(u64, u64) -> u64) -> f64 {
     let mut rng = Xs(seed);
     let mut ta = Vec::with_capacity(SAMPLES / 2 + BATCH);
     let mut tb = Vec::with_capacity(SAMPLES / 2 + BATCH);
@@ -87,7 +89,11 @@ fn measure_seeded(
         }
         black_box(acc);
         let dt = cycles().wrapping_sub(s) as f64;
-        if class_b { tb.push(dt) } else { ta.push(dt) }
+        if class_b {
+            tb.push(dt)
+        } else {
+            ta.push(dt)
+        }
     }
     let (mut wa, mut wb) = (Welford::default(), Welford::default());
     for (v, w) in [(&mut ta, &mut wa), (&mut tb, &mut wb)] {
@@ -142,4 +148,3 @@ fn dudect_ct_select_u32() {
     let t = measure(|c, r| u64::from(ct_select_u32(c as u32, r as u32, 0xBEEF)));
     assert!(!flagged(t), "ct_select_u32 leaks: t={t:?}");
 }
-

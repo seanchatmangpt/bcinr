@@ -22,7 +22,13 @@ impl Continuation {
 
     #[must_use]
     pub const fn new(fn_id: u32) -> Self {
-        Self { fn_id, state: 0, next: Self::NONE, flags: 0, regs: [0; 6] }
+        Self {
+            fn_id,
+            state: 0,
+            next: Self::NONE,
+            flags: 0,
+            regs: [0; 6],
+        }
     }
 
     /// Advance to the next resume point.
@@ -31,4 +37,3 @@ impl Continuation {
         self.state = state;
     }
 }
-

@@ -9,7 +9,6 @@ pub enum Steal {
     Success(u64),
 }
 
-
 pub struct ChaseLevDeque<const N: usize = { 1usize << 8 }> {
     top: AtomicIsize,
     bottom: AtomicIsize,
@@ -74,7 +73,10 @@ impl<const N: usize> ChaseLevDeque<N> {
             return Steal::Empty;
         }
         let x = self.buf[(t & Self::MASK) as usize].load(Ordering::Relaxed);
-        match self.top.compare_exchange(t, t + 1, Ordering::SeqCst, Ordering::Relaxed) {
+        match self
+            .top
+            .compare_exchange(t, t + 1, Ordering::SeqCst, Ordering::Relaxed)
+        {
             Ok(_) => Steal::Success(x),
             Err(_) => Steal::Retry,
         }
@@ -86,4 +88,3 @@ impl<const N: usize> Default for ChaseLevDeque<N> {
         Self::new()
     }
 }
-

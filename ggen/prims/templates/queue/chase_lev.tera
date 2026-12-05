@@ -19,7 +19,6 @@ pub enum Steal {
     Retry,
     Success(u64),
 }
-
 {% for row in deque %}
 pub struct {{ row.type_name }}<const N: usize = { 1usize << {{ row.cap_log2 }} }> {
     top: AtomicIsize,
@@ -85,7 +84,10 @@ impl<const N: usize> {{ row.type_name }}<N> {
             return Steal::Empty;
         }
         let x = self.buf[(t & Self::MASK) as usize].load(Ordering::Relaxed);
-        match self.top.compare_exchange(t, t + 1, Ordering::SeqCst, Ordering::Relaxed) {
+        match self
+            .top
+            .compare_exchange(t, t + 1, Ordering::SeqCst, Ordering::Relaxed)
+        {
             Ok(_) => Steal::Success(x),
             Err(_) => Steal::Retry,
         }
@@ -97,4 +99,4 @@ impl<const N: usize> Default for {{ row.type_name }}<N> {
         Self::new()
     }
 }
-{% endfor %}
+{% endfor -%}
