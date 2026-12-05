@@ -283,6 +283,16 @@ fn exact_floor_share(w_bits: u32, sum_bits: u32) -> Result<NonNegativeFixed, u32
 /// `cascade::escort_weight` already gives this case via
 /// `CascadeRefusal::ZeroMassUnderNegativeLens` on its exact-integer path.
 ///
+/// # Errors
+///
+/// Returns [`EscortRefusal::EmptyInput`] if `masses` is empty,
+/// [`EscortRefusal::UnsupportedLens`] if `|q| > MAX_LENS_MAGNITUDE`,
+/// [`EscortRefusal::ExactPathRefused`] if an exact integer lens refuses a zero
+/// mass under negative exponent, [`EscortRefusal::NumericFault`] if the
+/// approximate power or normalization division faults, or
+/// [`EscortRefusal::DegenerateNormalization`] if the unnormalized weights sum
+/// to zero or overflow.
+///
 /// # Examples
 ///
 /// ```
@@ -301,7 +311,6 @@ fn exact_floor_share(w_bits: u32, sum_bits: u32) -> Result<NonNegativeFixed, u32
 ///     assert!(diff < 200, "{input:?} vs {output:?}");
 /// }
 /// ```
-#[allow(clippy::missing_errors_doc)]
 pub fn escort_distribution(
     masses: &[NonNegativeFixed],
     q: SignedFixed,
@@ -315,7 +324,12 @@ pub fn escort_distribution(
 /// how large the measured error bound is at this `|q|`. See
 /// [`PathConfidence`]'s doc for why this is additive rather than a change to
 /// `escort_distribution`'s existing signature (CMCA-116).
-#[allow(clippy::missing_errors_doc)]
+/// # Errors
+///
+/// Returns the same [`EscortRefusal`] variants as [`escort_distribution`]:
+/// [`EscortRefusal::EmptyInput`], [`EscortRefusal::UnsupportedLens`],
+/// [`EscortRefusal::ExactPathRefused`], [`EscortRefusal::NumericFault`], or
+/// [`EscortRefusal::DegenerateNormalization`].
 pub fn escort_distribution_with_confidence(
     masses: &[NonNegativeFixed],
     q: SignedFixed,

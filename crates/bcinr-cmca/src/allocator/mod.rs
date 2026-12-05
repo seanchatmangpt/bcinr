@@ -83,8 +83,6 @@
 //! - **Space Complexity**: $O(1)$ auxiliary stack space. No heap allocations.
 //! - **Cyclomatic Complexity**: $CC = 1$ (no conditional control-flow branches).
 
-#![allow(non_upper_case_globals, unused_assignments, unused_mut, dead_code)]
-
 #[macro_export]
 macro_rules! unroll_8_static {
     ($var:ident, $body:expr) => {{
@@ -507,91 +505,90 @@ pub enum HierarchyRefusal {
 /// `is_descendant` computation) and [`check_hierarchy_acyclic`] (which only
 /// needs the cycle witness `P[7][j] != -1`) so the two never compute this
 /// independently and risk drifting apart.
-#[allow(non_snake_case)]
 pub(crate) fn ancestor_doubling_table(parent: &[i32; N]) -> [[i32; N]; 8] {
-    let mut P = [[-1i32; N]; 8];
-    unroll_8_static!(j, {
-        P[0][j] = parent[j];
+    let mut p = [[-1i32; N]; 8];
+    unroll_8_static!(J, {
+        p[0][J] = parent[J];
     });
 
     // Level 1
-    unroll_8_static!(j, {
-        let parent_node = P[0][j];
+    unroll_8_static!(J, {
+        let parent_node = p[0][J];
         let mut p_next = -1i32;
-        unroll_8_static!(p_idx, {
-            let matches = const_eq_u32(parent_node as u32, p_idx as u32);
-            p_next = const_select_u32(matches, parent[p_idx] as u32, p_next as u32) as i32;
+        unroll_8_static!(P_IDX, {
+            let matches = const_eq_u32(parent_node as u32, P_IDX as u32);
+            p_next = const_select_u32(matches, parent[P_IDX] as u32, p_next as u32) as i32;
         });
-        P[1][j] = p_next;
+        p[1][J] = p_next;
     });
 
     // Level 2
-    unroll_8_static!(j, {
-        let parent_node = P[1][j];
+    unroll_8_static!(J, {
+        let parent_node = p[1][J];
         let mut p_next = -1i32;
-        unroll_8_static!(p_idx, {
-            let matches = const_eq_u32(parent_node as u32, p_idx as u32);
-            p_next = const_select_u32(matches, parent[p_idx] as u32, p_next as u32) as i32;
+        unroll_8_static!(P_IDX, {
+            let matches = const_eq_u32(parent_node as u32, P_IDX as u32);
+            p_next = const_select_u32(matches, parent[P_IDX] as u32, p_next as u32) as i32;
         });
-        P[2][j] = p_next;
+        p[2][J] = p_next;
     });
 
     // Level 3
-    unroll_8_static!(j, {
-        let parent_node = P[2][j];
+    unroll_8_static!(J, {
+        let parent_node = p[2][J];
         let mut p_next = -1i32;
-        unroll_8_static!(p_idx, {
-            let matches = const_eq_u32(parent_node as u32, p_idx as u32);
-            p_next = const_select_u32(matches, parent[p_idx] as u32, p_next as u32) as i32;
+        unroll_8_static!(P_IDX, {
+            let matches = const_eq_u32(parent_node as u32, P_IDX as u32);
+            p_next = const_select_u32(matches, parent[P_IDX] as u32, p_next as u32) as i32;
         });
-        P[3][j] = p_next;
+        p[3][J] = p_next;
     });
 
     // Level 4
-    unroll_8_static!(j, {
-        let parent_node = P[3][j];
+    unroll_8_static!(J, {
+        let parent_node = p[3][J];
         let mut p_next = -1i32;
-        unroll_8_static!(p_idx, {
-            let matches = const_eq_u32(parent_node as u32, p_idx as u32);
-            p_next = const_select_u32(matches, parent[p_idx] as u32, p_next as u32) as i32;
+        unroll_8_static!(P_IDX, {
+            let matches = const_eq_u32(parent_node as u32, P_IDX as u32);
+            p_next = const_select_u32(matches, parent[P_IDX] as u32, p_next as u32) as i32;
         });
-        P[4][j] = p_next;
+        p[4][J] = p_next;
     });
 
     // Level 5
-    unroll_8_static!(j, {
-        let parent_node = P[4][j];
+    unroll_8_static!(J, {
+        let parent_node = p[4][J];
         let mut p_next = -1i32;
-        unroll_8_static!(p_idx, {
-            let matches = const_eq_u32(parent_node as u32, p_idx as u32);
-            p_next = const_select_u32(matches, parent[p_idx] as u32, p_next as u32) as i32;
+        unroll_8_static!(P_IDX, {
+            let matches = const_eq_u32(parent_node as u32, P_IDX as u32);
+            p_next = const_select_u32(matches, parent[P_IDX] as u32, p_next as u32) as i32;
         });
-        P[5][j] = p_next;
+        p[5][J] = p_next;
     });
 
     // Level 6
-    unroll_8_static!(j, {
-        let parent_node = P[5][j];
+    unroll_8_static!(J, {
+        let parent_node = p[5][J];
         let mut p_next = -1i32;
-        unroll_8_static!(p_idx, {
-            let matches = const_eq_u32(parent_node as u32, p_idx as u32);
-            p_next = const_select_u32(matches, parent[p_idx] as u32, p_next as u32) as i32;
+        unroll_8_static!(P_IDX, {
+            let matches = const_eq_u32(parent_node as u32, P_IDX as u32);
+            p_next = const_select_u32(matches, parent[P_IDX] as u32, p_next as u32) as i32;
         });
-        P[6][j] = p_next;
+        p[6][J] = p_next;
     });
 
     // Level 7
-    unroll_8_static!(j, {
-        let parent_node = P[6][j];
+    unroll_8_static!(J, {
+        let parent_node = p[6][J];
         let mut p_next = -1i32;
-        unroll_8_static!(p_idx, {
-            let matches = const_eq_u32(parent_node as u32, p_idx as u32);
-            p_next = const_select_u32(matches, parent[p_idx] as u32, p_next as u32) as i32;
+        unroll_8_static!(P_IDX, {
+            let matches = const_eq_u32(parent_node as u32, P_IDX as u32);
+            p_next = const_select_u32(matches, parent[P_IDX] as u32, p_next as u32) as i32;
         });
-        P[7][j] = p_next;
+        p[7][J] = p_next;
     });
 
-    P
+    p
 }
 
 /// Validate that `parent` describes an acyclic forest on `N` nodes, per
@@ -611,8 +608,8 @@ pub(crate) fn ancestor_doubling_table(parent: &[i32; N]) -> [[i32; N]; 8] {
 pub fn check_hierarchy_acyclic(parent: &[i32; N]) -> Result<(), HierarchyRefusal> {
     let p = ancestor_doubling_table(parent);
     let mut has_cycle = false;
-    unroll_8_static!(j, {
-        has_cycle |= p[7][j] != -1;
+    unroll_8_static!(J, {
+        has_cycle |= p[7][J] != -1;
     });
     if has_cycle {
         Err(HierarchyRefusal::Cyclic)
@@ -807,7 +804,6 @@ pub struct CertifiedLearning {
 #[allow(deprecated)]
 impl CertifiedLearning {
     #[inline(always)]
-    #[allow(deprecated)]
     pub(crate) const fn new() -> Self {
         Self { _sealed: () }
     }
@@ -816,9 +812,8 @@ impl CertifiedLearning {
     #[deprecated(
         note = "CMCA-102/CMCA-114: authority chain pending Hoare-logic verification, do not use in production code"
     )]
-    #[allow(deprecated)]
     pub const fn admit_learning() -> Self {
-        Self { _sealed: () }
+        Self::new()
     }
 }
 
@@ -840,7 +835,6 @@ pub struct CertifiedSelectionOnly {
 #[allow(deprecated)]
 impl CertifiedSelectionOnly {
     #[inline(always)]
-    #[allow(deprecated)]
     pub(crate) const fn new() -> Self {
         Self { _sealed: () }
     }
@@ -849,9 +843,8 @@ impl CertifiedSelectionOnly {
     #[deprecated(
         note = "CMCA-102/CMCA-114: authority chain pending Hoare-logic verification, do not use in production code"
     )]
-    #[allow(deprecated)]
     pub const fn admit_selection_only() -> Self {
-        Self { _sealed: () }
+        Self::new()
     }
 }
 
@@ -873,7 +866,6 @@ pub struct AdmittedControlState {
 #[allow(deprecated)]
 impl AdmittedControlState {
     #[inline(always)]
-    #[allow(deprecated)]
     pub(crate) const fn new(digest: u64) -> Self {
         Self { digest }
     }
@@ -882,9 +874,8 @@ impl AdmittedControlState {
     #[deprecated(
         note = "CMCA-102/CMCA-114: authority chain pending Hoare-logic verification, do not use in production code"
     )]
-    #[allow(deprecated)]
     pub const fn admit_control_state(digest: u64) -> Self {
-        Self { digest }
+        Self::new(digest)
     }
 }
 
@@ -906,7 +897,6 @@ pub struct CertificateReceipt {
 #[allow(deprecated)]
 impl CertificateReceipt {
     #[inline(always)]
-    #[allow(deprecated)]
     pub(crate) const fn new(digest: u64) -> Self {
         Self { digest }
     }
@@ -915,7 +905,6 @@ impl CertificateReceipt {
     #[deprecated(
         note = "CMCA-102/CMCA-114: authority chain pending Hoare-logic verification, do not use in production code"
     )]
-    #[allow(deprecated)]
     pub const fn admit_certificate(digest: u64) -> Self {
         Self { digest }
     }
@@ -939,7 +928,6 @@ pub struct EnvelopeReceipt {
 #[allow(deprecated)]
 impl EnvelopeReceipt {
     #[inline(always)]
-    #[allow(deprecated)]
     pub(crate) const fn new(digest: u64) -> Self {
         Self { digest }
     }
@@ -948,9 +936,8 @@ impl EnvelopeReceipt {
     #[deprecated(
         note = "CMCA-102/CMCA-114: authority chain pending Hoare-logic verification, do not use in production code"
     )]
-    #[allow(deprecated)]
     pub const fn admit_envelope(digest: u64) -> Self {
-        Self { digest }
+        Self::new(digest)
     }
 }
 
@@ -972,7 +959,6 @@ pub struct OutcomeReceipt {
 #[allow(deprecated)]
 impl OutcomeReceipt {
     #[inline(always)]
-    #[allow(deprecated)]
     pub(crate) const fn new(digest: u64) -> Self {
         Self { digest }
     }
@@ -981,9 +967,8 @@ impl OutcomeReceipt {
     #[deprecated(
         note = "CMCA-102/CMCA-114: authority chain pending Hoare-logic verification, do not use in production code"
     )]
-    #[allow(deprecated)]
     pub const fn admit_outcome(digest: u64) -> Self {
-        Self { digest }
+        Self::new(digest)
     }
 }
 
@@ -1186,65 +1171,85 @@ mod clip_tests {
 ///
 /// # Complexity
 /// $O(N^2)$ operations, which is $O(1)$ since $N=8$.
+struct FlowStepParams<'a> {
+    parent: &'a [i32; N],
+    is_leaf: &'a [bool; N],
+    is_subtree_leaf: &'a [[bool; N]; N],
+    rho: &'a [NonNegativeFixed; N],
+    child_w: &'a [[NonNegativeFixed; N]; N],
+    cw_sum: &'a [NonNegativeFixed; N],
+    leaf_w: &'a [[NonNegativeFixed; N]; N],
+    #[cfg(not(feature = "mutant_3"))]
+    lw_sum: &'a [NonNegativeFixed; N],
+}
+
+pub(crate) struct LensQuery {
+    pub(crate) k_actual: usize,
+    pub(crate) q_idx: usize,
+    pub(crate) q_val: SignedFixed,
+}
+
+/// Performs a single straight-line flow propagation step down the node forest.
+///
+/// Divides the incoming flow into flat and descendant parts, distributing them
+/// branchlessly according to normalized leaf and child weights.
+///
+/// # Complexity
+/// $O(N^2)$ operations, which is $O(1)$ since $N=8$.
 #[inline(never)]
-#[allow(clippy::too_many_arguments)] // deliberate wide parameter list for a hot, branchless flow-step kernel
 fn flow_step(
-    parent: &[i32; N],
-    is_leaf: &[bool; N],
-    is_subtree_leaf: &[[bool; N]; N],
-    rho: &[NonNegativeFixed; N],
-    child_w: &[[NonNegativeFixed; N]; N],
-    cw_sum: &[NonNegativeFixed; N],
-    leaf_w: &[[NonNegativeFixed; N]; N],
-    lw_sum: &[NonNegativeFixed; N],
+    params: &FlowStepParams<'_>,
     alloc_flow: &mut [NonNegativeFixed; N],
     flat_alloc: &mut [NonNegativeFixed; N],
 ) {
-    unroll_8_static!(v, {
-        let has_children = !is_leaf[v & 7];
+    unroll_8_static!(V, {
+        let has_children = !params.is_leaf[V & 7];
 
         let flat_part = NonNegativeFixed::from_bits(const_select_u32(
             has_children as u32,
-            ((NonNegativeFixed::ONE - rho[v & 7]) * alloc_flow[v & 7]).val,
+            ((NonNegativeFixed::ONE - params.rho[V & 7]) * alloc_flow[V & 7]).val,
             0,
         ));
         let desc_part = NonNegativeFixed::from_bits(const_select_u32(
             has_children as u32,
-            (rho[v & 7] * alloc_flow[v & 7]).val,
+            (params.rho[V & 7] * alloc_flow[V & 7]).val,
             0,
         ));
 
-        #[allow(unused_variables)]
-        let l_cond = const_eq_u32(lw_sum[v & 7].val, 0);
         #[cfg(feature = "mutant_3")]
         let lw_denom = NonNegativeFixed::ONE.val;
         #[cfg(not(feature = "mutant_3"))]
-        let lw_denom = const_select_u32(l_cond, NonNegativeFixed::ONE.val, lw_sum[v & 7].val);
+        let lw_denom = {
+            let l_cond = const_eq_u32(params.lw_sum[V & 7].val, 0);
+            const_select_u32(l_cond, NonNegativeFixed::ONE.val, params.lw_sum[V & 7].val)
+        };
 
-        let c_cond = const_eq_u32(cw_sum[v & 7].val, 0);
-        let cw_denom = const_select_u32(c_cond, NonNegativeFixed::ONE.val, cw_sum[v & 7].val);
+        let c_cond = const_eq_u32(params.cw_sum[V & 7].val, 0);
+        let cw_denom =
+            const_select_u32(c_cond, NonNegativeFixed::ONE.val, params.cw_sum[V & 7].val);
 
-        unroll_8_static!(x, {
-            let is_sub = is_subtree_leaf[v & 7][x & 7] & has_children;
+        unroll_8_static!(X, {
+            let is_sub = params.is_subtree_leaf[V & 7][X & 7] & has_children;
             let flat_addition = flat_part
-                * leaf_w[v & 7][x & 7].saturating_div(NonNegativeFixed::from_bits(lw_denom));
-            flat_alloc[x & 7] +=
+                * params.leaf_w[V & 7][X & 7].saturating_div(NonNegativeFixed::from_bits(lw_denom));
+            flat_alloc[X & 7] +=
                 NonNegativeFixed::from_bits(const_select_u32(is_sub as u32, flat_addition.val, 0));
 
-            let is_child = (parent[x & 7] == v as i32) & has_children;
+            let is_child = (params.parent[X & 7] == V as i32) & has_children;
             let flow_addition = desc_part
-                * child_w[v & 7][x & 7].saturating_div(NonNegativeFixed::from_bits(cw_denom));
-            alloc_flow[x & 7] += NonNegativeFixed::from_bits(const_select_u32(
+                * params.child_w[V & 7][X & 7]
+                    .saturating_div(NonNegativeFixed::from_bits(cw_denom));
+            alloc_flow[X & 7] += NonNegativeFixed::from_bits(const_select_u32(
                 is_child as u32,
                 flow_addition.val,
                 0,
             ));
         });
 
-        alloc_flow[v & 7] = NonNegativeFixed::from_bits(const_select_u32(
+        alloc_flow[V & 7] = NonNegativeFixed::from_bits(const_select_u32(
             has_children as u32,
             0,
-            alloc_flow[v & 7].val,
+            alloc_flow[V & 7].val,
         ));
     });
 }
@@ -1257,51 +1262,52 @@ fn flow_step(
 /// # Complexity
 /// $O(N^2)$ operations, which is $O(1)$ since $N=8$.
 #[inline(never)]
-#[allow(clippy::too_many_arguments)] // deliberate wide parameter list for a hot, branchless kernel
 pub(crate) fn compute_pi_kq_for_kq(
-    k_actual: usize,
-    q_idx: usize,
-    q_val_mutated: SignedFixed,
+    query: LensQuery,
     parent: &[i32; N],
     is_leaf: &[bool; N],
     is_subtree_leaf: &[[bool; N]; N],
     node_masses: &[[NonNegativeFixed; N]; K],
     local_weights: &[[NonNegativeFixed; 2 * Q]; N],
 ) -> [NonNegativeFixed; N] {
+    let k_actual = query.k_actual;
+    let q_idx = query.q_idx;
+    let q_val_mutated = query.q_val;
+
     let mut a_roots = [0i32; N];
     let mut a_max_root = i32::MIN;
-    unroll_8_static!(i, {
-        let is_r = parent[i & 7] == -1;
+    unroll_8_static!(I, {
+        let is_r = parent[I & 7] == -1;
         let a_i = (((q_val_mutated.val as i64)
-            .wrapping_mul(node_masses[k_actual & 3][i & 7].log2().val as i64))
+            .wrapping_mul(node_masses[k_actual & 3][I & 7].log2().val as i64))
             >> 16) as i32;
-        a_roots[i & 7] = const_select_u32(is_r as u32, a_i as u32, i32::MIN as u32) as i32;
-        a_max_root = const_max_i32(a_max_root, a_roots[i & 7]);
+        a_roots[I & 7] = const_select_u32(is_r as u32, a_i as u32, i32::MIN as u32) as i32;
+        a_max_root = const_max_i32(a_max_root, a_roots[I & 7]);
     });
 
     let mut root_w = [NonNegativeFixed::ZERO; N];
     let mut root_w_sum = NonNegativeFixed::ZERO;
-    unroll_8_static!(i, {
-        root_w[i & 7] = NonNegativeFixed::from_bits(const_select_u32(
-            (parent[i & 7] == -1) as u32,
-            SignedFixed::from_bits(a_roots[i & 7].wrapping_sub(a_max_root))
+    unroll_8_static!(I, {
+        root_w[I & 7] = NonNegativeFixed::from_bits(const_select_u32(
+            (parent[I & 7] == -1) as u32,
+            SignedFixed::from_bits(a_roots[I & 7].wrapping_sub(a_max_root))
                 .exp2()
                 .val,
             0,
         ));
-        root_w_sum += root_w[i & 7];
+        root_w_sum += root_w[I & 7];
     });
 
     let mut alloc_flow = [NonNegativeFixed::ZERO; N];
-    unroll_8_static!(i, {
-        let is_r = parent[i & 7] == -1;
+    unroll_8_static!(I, {
+        let is_r = parent[I & 7] == -1;
         let r_cond = const_eq_u32(root_w_sum.val, 0);
-        let flow_val = root_w[i & 7].saturating_div(NonNegativeFixed::from_bits(const_select_u32(
+        let flow_val = root_w[I & 7].saturating_div(NonNegativeFixed::from_bits(const_select_u32(
             r_cond,
             NonNegativeFixed::ONE.val,
             root_w_sum.val,
         )));
-        alloc_flow[i & 7] =
+        alloc_flow[I & 7] =
             NonNegativeFixed::from_bits(const_select_u32(is_r as u32, flow_val.val, 0));
     });
 
@@ -1311,170 +1317,96 @@ pub(crate) fn compute_pi_kq_for_kq(
     let mut leaf_w = [[NonNegativeFixed::ZERO; N]; N];
     let mut lw_sum = [NonNegativeFixed::ZERO; N];
 
-    unroll_8_static!(v, {
+    unroll_8_static!(V, {
         let w_sum =
-            local_weights[v & 7][(2 * q_idx) & 7] + local_weights[v & 7][(2 * q_idx + 1) & 7];
-        rho[v & 7] = NonNegativeFixed::from_bits(const_select_u32(
+            local_weights[V & 7][(2 * q_idx) & 7] + local_weights[V & 7][(2 * q_idx + 1) & 7];
+        rho[V & 7] = NonNegativeFixed::from_bits(const_select_u32(
             const_eq_u32(w_sum.val, 0),
             32768,
-            local_weights[v & 7][(2 * q_idx + 1) & 7]
+            local_weights[V & 7][(2 * q_idx + 1) & 7]
                 .saturating_div(w_sum)
                 .val,
         ));
 
         let mut a_c = [0i32; N];
         let mut a_max_c = i32::MIN;
-        unroll_8_static!(c, {
-            let is_c = parent[c & 7] == v as i32;
-            a_c[c & 7] = const_select_u32(
+        unroll_8_static!(C, {
+            let is_c = parent[C & 7] == V as i32;
+            a_c[C & 7] = const_select_u32(
                 is_c as u32,
                 (((q_val_mutated.val as i64)
-                    .wrapping_mul(node_masses[k_actual & 3][c & 7].log2().val as i64))
+                    .wrapping_mul(node_masses[k_actual & 3][C & 7].log2().val as i64))
                     >> 16) as u32,
                 i32::MIN as u32,
             ) as i32;
-            a_max_c = const_max_i32(a_max_c, a_c[c & 7]);
+            a_max_c = const_max_i32(a_max_c, a_c[C & 7]);
         });
-        unroll_8_static!(c, {
-            let matches = a_c[c & 7] != i32::MIN;
-            child_w[v & 7][c & 7] = NonNegativeFixed::from_bits(const_select_u32(
+        unroll_8_static!(C, {
+            let matches = a_c[C & 7] != i32::MIN;
+            child_w[V & 7][C & 7] = NonNegativeFixed::from_bits(const_select_u32(
                 matches as u32,
-                SignedFixed::from_bits(a_c[c & 7].wrapping_sub(a_max_c))
+                SignedFixed::from_bits(a_c[C & 7].wrapping_sub(a_max_c))
                     .exp2()
                     .val,
                 0,
             ));
-            cw_sum[v & 7] += child_w[v & 7][c & 7];
+            cw_sum[V & 7] += child_w[V & 7][C & 7];
         });
 
         let mut a_l = [0i32; N];
         let mut a_max_l = i32::MIN;
-        unroll_8_static!(x, {
-            let is_sub = is_subtree_leaf[v & 7][x & 7];
-            a_l[x & 7] = const_select_u32(
+        unroll_8_static!(X, {
+            let is_sub = is_subtree_leaf[V & 7][X & 7];
+            a_l[X & 7] = const_select_u32(
                 is_sub as u32,
                 (((q_val_mutated.val as i64)
-                    .wrapping_mul(node_masses[k_actual & 3][x & 7].log2().val as i64))
+                    .wrapping_mul(node_masses[k_actual & 3][X & 7].log2().val as i64))
                     >> 16) as u32,
                 i32::MIN as u32,
             ) as i32;
-            a_max_l = const_max_i32(a_max_l, a_l[x & 7]);
+            a_max_l = const_max_i32(a_max_l, a_l[X & 7]);
         });
-        unroll_8_static!(x, {
-            let matches = a_l[x & 7] != i32::MIN;
-            leaf_w[v & 7][x & 7] = NonNegativeFixed::from_bits(const_select_u32(
+        unroll_8_static!(X, {
+            let matches = a_l[X & 7] != i32::MIN;
+            leaf_w[V & 7][X & 7] = NonNegativeFixed::from_bits(const_select_u32(
                 matches as u32,
-                SignedFixed::from_bits(a_l[x & 7].wrapping_sub(a_max_l))
+                SignedFixed::from_bits(a_l[X & 7].wrapping_sub(a_max_l))
                     .exp2()
                     .val,
                 0,
             ));
-            lw_sum[v & 7] += leaf_w[v & 7][x & 7];
+            lw_sum[V & 7] += leaf_w[V & 7][X & 7];
         });
     });
 
+    #[cfg(feature = "mutant_3")]
+    let _ = lw_sum;
+
     let mut flat_alloc = [NonNegativeFixed::ZERO; N];
+    let step_params = FlowStepParams {
+        parent,
+        is_leaf,
+        is_subtree_leaf,
+        rho: &rho,
+        child_w: &child_w,
+        cw_sum: &cw_sum,
+        leaf_w: &leaf_w,
+        #[cfg(not(feature = "mutant_3"))]
+        lw_sum: &lw_sum,
+    };
 
     // Call flow_step 8 times sequentially to avoid stack frame nesting
-    flow_step(
-        parent,
-        is_leaf,
-        is_subtree_leaf,
-        &rho,
-        &child_w,
-        &cw_sum,
-        &leaf_w,
-        &lw_sum,
-        &mut alloc_flow,
-        &mut flat_alloc,
-    );
-    flow_step(
-        parent,
-        is_leaf,
-        is_subtree_leaf,
-        &rho,
-        &child_w,
-        &cw_sum,
-        &leaf_w,
-        &lw_sum,
-        &mut alloc_flow,
-        &mut flat_alloc,
-    );
-    flow_step(
-        parent,
-        is_leaf,
-        is_subtree_leaf,
-        &rho,
-        &child_w,
-        &cw_sum,
-        &leaf_w,
-        &lw_sum,
-        &mut alloc_flow,
-        &mut flat_alloc,
-    );
-    flow_step(
-        parent,
-        is_leaf,
-        is_subtree_leaf,
-        &rho,
-        &child_w,
-        &cw_sum,
-        &leaf_w,
-        &lw_sum,
-        &mut alloc_flow,
-        &mut flat_alloc,
-    );
-    flow_step(
-        parent,
-        is_leaf,
-        is_subtree_leaf,
-        &rho,
-        &child_w,
-        &cw_sum,
-        &leaf_w,
-        &lw_sum,
-        &mut alloc_flow,
-        &mut flat_alloc,
-    );
-    flow_step(
-        parent,
-        is_leaf,
-        is_subtree_leaf,
-        &rho,
-        &child_w,
-        &cw_sum,
-        &leaf_w,
-        &lw_sum,
-        &mut alloc_flow,
-        &mut flat_alloc,
-    );
-    flow_step(
-        parent,
-        is_leaf,
-        is_subtree_leaf,
-        &rho,
-        &child_w,
-        &cw_sum,
-        &leaf_w,
-        &lw_sum,
-        &mut alloc_flow,
-        &mut flat_alloc,
-    );
-    flow_step(
-        parent,
-        is_leaf,
-        is_subtree_leaf,
-        &rho,
-        &child_w,
-        &cw_sum,
-        &leaf_w,
-        &lw_sum,
-        &mut alloc_flow,
-        &mut flat_alloc,
-    );
+    flow_step(&step_params, &mut alloc_flow, &mut flat_alloc);
+    flow_step(&step_params, &mut alloc_flow, &mut flat_alloc);
+    flow_step(&step_params, &mut alloc_flow, &mut flat_alloc);
+    flow_step(&step_params, &mut alloc_flow, &mut flat_alloc);
+    flow_step(&step_params, &mut alloc_flow, &mut flat_alloc);
+    flow_step(&step_params, &mut alloc_flow, &mut flat_alloc);
+    flow_step(&step_params, &mut alloc_flow, &mut flat_alloc);
+    flow_step(&step_params, &mut alloc_flow, &mut flat_alloc);
 
     let mut res = [NonNegativeFixed::ZERO; N];
-    unroll_8_static!(x, res[x & 7] = flat_alloc[x & 7] + alloc_flow[x & 7]);
+    unroll_8_static!(X, res[X & 7] = flat_alloc[X & 7] + alloc_flow[X & 7]);
     res
 }
 
@@ -1526,8 +1458,8 @@ fn fixed_pow_per_node(
     node_masses: &[[NonNegativeFixed; N]; K],
 ) -> [NonNegativeFixed; N] {
     let mut mass_pow = [NonNegativeFixed::ZERO; N];
-    unroll_8_static!(i, {
-        mass_pow[i & 7] = fixed_pow(node_masses[MEASURE_CACHE][i & 7], q_val);
+    unroll_8_static!(I, {
+        mass_pow[I & 7] = fixed_pow(node_masses[MEASURE_CACHE][I & 7], q_val);
     });
     mass_pow
 }
@@ -1558,29 +1490,29 @@ fn compute_kappa(
     is_subtree_leaf: &[[bool; N]; N],
 ) -> SignedFixed {
     let mut sum_meas_den = NonNegativeFixed::ZERO;
-    unroll_8_static!(c, {
-        let is_child = parent[c & 7] == v as i32;
+    unroll_8_static!(C, {
+        let is_child = parent[C & 7] == v as i32;
         sum_meas_den +=
-            NonNegativeFixed::from_bits(const_select_u32(is_child as u32, mass_pow[c & 7].val, 0));
+            NonNegativeFixed::from_bits(const_select_u32(is_child as u32, mass_pow[C & 7].val, 0));
     });
 
     let mut sum_leaf_den = NonNegativeFixed::ZERO;
-    unroll_8_static!(x, {
-        let is_sub = is_subtree_leaf[v & 7][x & 7];
+    unroll_8_static!(X, {
+        let is_sub = is_subtree_leaf[v & 7][X & 7];
         sum_leaf_den +=
-            NonNegativeFixed::from_bits(const_select_u32(is_sub as u32, mass_pow[x & 7].val, 0));
+            NonNegativeFixed::from_bits(const_select_u32(is_sub as u32, mass_pow[X & 7].val, 0));
     });
 
     let mut kappa = SignedFixed::ZERO;
-    unroll_8_static!(c, {
-        let is_child = parent[c & 7] == v as i32;
+    unroll_8_static!(C, {
+        let is_child = parent[C & 7] == v as i32;
 
         let mut l_q_c = NonNegativeFixed::ZERO;
-        unroll_8_static!(x, {
-            let is_sub_c = is_subtree_leaf[c & 7][x & 7];
+        unroll_8_static!(X, {
+            let is_sub_c = is_subtree_leaf[C & 7][X & 7];
             l_q_c += NonNegativeFixed::from_bits(const_select_u32(
                 is_sub_c as u32,
-                mass_pow[x & 7].val,
+                mass_pow[X & 7].val,
                 0,
             ));
         });
@@ -1599,7 +1531,7 @@ fn compute_kappa(
         // divergence signal.
         let meas_den_is_zero = sum_meas_den.val == 0;
 
-        let s_meas = mass_pow[c & 7].saturating_div(sum_meas_den);
+        let s_meas = mass_pow[C & 7].saturating_div(sum_meas_den);
         let s_leaf = l_q_c.saturating_div(sum_leaf_den);
         let s_leaf_pos = s_leaf.val > 0;
 
@@ -1802,24 +1734,24 @@ pub fn allocate_in(
     let degrade_to_certified_selection = proof.is_none();
 
     let mut digest_match = 1u32;
-    unroll_32_static!(i, {
+    unroll_32_static!(I, {
         digest_match &= const_eq_u32(
-            digest[i & 31] as u32,
-            crate::projections::stability_profile::CERTIFICATE_DIGEST[i & 31] as u32,
+            digest[I & 31] as u32,
+            crate::projections::stability_profile::CERTIFICATE_DIGEST[I & 31] as u32,
         );
     });
     let digest_err = const_eq_u32(digest_match, 0) != 0;
 
     let mut gd_ok = true;
-    unroll_5_static!(i, {
+    unroll_5_static!(I, {
         let mut sum_g_d = 0u128;
-        unroll_5_static!(j, {
-            let g_raw = crate::projections::stability_profile::GAIN_MATRIX[i][j].raw as u128;
-            let d_raw = crate::projections::stability_profile::WEIGHT_VECTOR[j].raw as u128;
+        unroll_5_static!(J, {
+            let g_raw = crate::projections::stability_profile::GAIN_MATRIX[I][J].raw as u128;
+            let d_raw = crate::projections::stability_profile::WEIGHT_VECTOR[J].raw as u128;
             sum_g_d += g_raw * d_raw;
         });
         let lhs = sum_g_d / 1_000_000_000;
-        let d_i_raw = crate::projections::stability_profile::WEIGHT_VECTOR[i].raw as u128;
+        let d_i_raw = crate::projections::stability_profile::WEIGHT_VECTOR[I].raw as u128;
         let delta_raw = crate::projections::stability_profile::CONTRACTION_MARGIN.raw as u128;
         let rhs = d_i_raw - (delta_raw * d_i_raw / 1_000_000_000);
         gd_ok &= lhs <= rhs;
@@ -1847,14 +1779,14 @@ pub fn allocate_in(
     ) != 0;
 
     let mut q_err = false;
-    unroll_4_static!(q_idx, {
-        let q_val = lenses[q_idx & 3].q.val;
+    unroll_4_static!(Q_IDX, {
+        let q_val = lenses[Q_IDX & 3].q.val;
         q_err |= !(-131072..=131072).contains(&q_val);
     });
 
     let mut price_err = false;
-    unroll_8_static!(i, {
-        price_err |= const_lt_u32(mu_max.val, mu[i & 7].val) != 0;
+    unroll_8_static!(I, {
+        price_err |= const_lt_u32(mu_max.val, mu[I & 7].val) != 0;
     });
 
     let eta_err =
@@ -1871,15 +1803,14 @@ pub fn allocate_in(
     let freeze_learning = has_error & degrade_to_certified_selection;
 
     let mut is_leaf = [true; N];
-    unroll_8_static!(i, {
-        unroll_8_static!(j, {
-            let is_match = parent[j & 7] == i as i32;
-            is_leaf[i & 7] &= !is_match;
+    unroll_8_static!(I, {
+        unroll_8_static!(J, {
+            let is_match = parent[J & 7] == I as i32;
+            is_leaf[I & 7] &= !is_match;
         });
     });
 
-    #[allow(non_snake_case)]
-    let P = ancestor_doubling_table(parent);
+    let p = ancestor_doubling_table(parent);
 
     // A well-formed parent forest on N=8 nodes always reaches a root (-1) within
     // N hops from any node: P[6] already covers the deepest possible chain (7
@@ -1890,36 +1821,36 @@ pub fn allocate_in(
     // Same witness [`check_hierarchy_acyclic`] exposes under its
     // `CMCA_CONTRACT.md`-documented `HierarchyRefusal::Cyclic` name.
     let mut has_cycle = false;
-    unroll_8_static!(j, {
-        has_cycle |= P[7][j] != -1;
+    unroll_8_static!(J, {
+        has_cycle |= p[7][J] != -1;
     });
 
-    #[allow(non_snake_case)]
-    let P_bb = core::hint::black_box(P);
+    let p_bb = core::hint::black_box(p);
 
     let mut is_descendant = [[false; N]; N];
-    unroll_8_static!(i, {
-        unroll_8_static!(j, {
-            let mut matched = const_eq_u32(j as u32, i as u32);
-            unroll_8_static!(level, {
-                matched |= const_eq_u32(P_bb[level][j] as u32, i as u32);
+    unroll_8_static!(I, {
+        unroll_8_static!(J, {
+            let mut matched = const_eq_u32(J as u32, I as u32);
+            unroll_8_static!(LEVEL, {
+                matched |= const_eq_u32(p_bb[LEVEL][J] as u32, I as u32);
             });
-            is_descendant[i][j] = matched != 0;
+            is_descendant[I][J] = matched != 0;
         });
     });
 
     let is_descendant = core::hint::black_box(is_descendant);
 
     let mut is_subtree_leaf = [[false; N]; N];
-    unroll_8_static!(i, {
-        unroll_8_static!(k, {
-            is_subtree_leaf[i & 7][k & 7] = is_leaf[k & 7] & is_descendant[i & 7][k & 7];
+    unroll_8_static!(I, {
+        unroll_8_static!(K_IDX, {
+            is_subtree_leaf[I & 7][K_IDX & 7] =
+                is_leaf[K_IDX & 7] & is_descendant[I & 7][K_IDX & 7];
         });
     });
 
     let mut node_masses = [[NonNegativeFixed::ZERO; N]; K];
-    unroll_8_static!(i, {
-        let state = &states[i & 7];
+    unroll_8_static!(I, {
+        let state = &states[I & 7];
         let f_recomp = state.factors[FACTOR_RECOMPUTATION_COST];
         let f_verify = state.factors[FACTOR_VERIFICATION_COST];
         let f_stand = state.factors[FACTOR_STANDING];
@@ -1935,45 +1866,46 @@ pub fn allocate_in(
         let m_retrieval = f_bval * f_retrieve;
         let m_sched = f_bval * f_sched;
 
-        node_masses[MEASURE_CACHE][i & 7] = m_cache;
-        node_masses[MEASURE_RETRIEVAL][i & 7] = m_retrieval;
-        node_masses[MEASURE_SCHEDULING][i & 7] = m_sched;
-        node_masses[MEASURE_SEARCH][i & 7] = m_search;
+        node_masses[MEASURE_CACHE][I & 7] = m_cache;
+        node_masses[MEASURE_RETRIEVAL][I & 7] = m_retrieval;
+        node_masses[MEASURE_SCHEDULING][I & 7] = m_sched;
+        node_masses[MEASURE_SEARCH][I & 7] = m_search;
     });
 
-    unroll_4_static!(k, {
-        unroll_8_static!(i, {
-            node_masses[k & 3][i & 7] = clip(node_masses[k & 3][i & 7], m_min, m_max);
+    unroll_4_static!(K_IDX, {
+        unroll_8_static!(I, {
+            node_masses[K_IDX & 3][I & 7] = clip(node_masses[K_IDX & 3][I & 7], m_min, m_max);
         });
     });
 
     let mut root_idx = 0usize;
-    unroll_8_static!(i, {
-        let is_root = parent[i & 7] == -1;
-        root_idx = const_select_u32(is_root as u32, i as u32, root_idx as u32) as usize;
+    unroll_8_static!(I, {
+        let is_root = parent[I & 7] == -1;
+        root_idx = const_select_u32(is_root as u32, I as u32, root_idx as u32) as usize;
     });
 
     // Load root weights branchlessly
     let mut root_weights = [NonNegativeFixed::ZERO; 2 * Q];
-    unroll_8_static!(idx, {
-        let matches = const_eq_u32(root_idx as u32, idx as u32);
-        unroll_8_static!(e, {
-            root_weights[e & 7] = NonNegativeFixed::from_bits(const_select_u32(
+    unroll_8_static!(IDX, {
+        let matches = const_eq_u32(root_idx as u32, IDX as u32);
+        unroll_8_static!(E, {
+            root_weights[E & 7] = NonNegativeFixed::from_bits(const_select_u32(
                 matches,
-                local_weights[idx & 7][e & 7].val,
-                root_weights[e & 7].val,
+                local_weights[IDX & 7][E & 7].val,
+                root_weights[E & 7].val,
             ));
         });
     });
 
     let mut max_w = NonNegativeFixed::ZERO;
     let mut dom_mode = 0u32;
-    unroll_8_static!(e, {
-        let w = root_weights[e & 7];
+    unroll_8_static!(E, {
+        let w = root_weights[E & 7];
         let is_greater = const_lt_u32(max_w.val, w.val);
         max_w = NonNegativeFixed::from_bits(const_select_u32(is_greater, w.val, max_w.val));
-        dom_mode = const_select_u32(is_greater, e as u32, dom_mode);
+        dom_mode = const_select_u32(is_greater, E as u32, dom_mode);
     });
+    let _ = max_w;
 
     let switch_wanted = dom_mode != local_prev_mode;
     let can_switch = t.wrapping_sub(local_last_switch_t) >= tau_d;
@@ -1986,48 +1918,48 @@ pub fn allocate_in(
     // times) -- an 8x reduction in `fixed_pow` calls with no behavior
     // change.
     let mut mass_pow_by_q = [[NonNegativeFixed::ZERO; N]; Q];
-    unroll_4_static!(q_idx, {
-        let mut q_val_mutated = SignedFixed::from_bits(lenses[q_idx & 3].q.val);
+    unroll_4_static!(Q_IDX, {
+        let q_val_raw = SignedFixed::from_bits(lenses[Q_IDX & 3].q.val);
         #[cfg(feature = "mutant_2")]
-        {
-            q_val_mutated = SignedFixed::from_bits(0i32.wrapping_sub(q_val_mutated.val));
-        }
-        mass_pow_by_q[q_idx & 3] = fixed_pow_per_node(q_val_mutated, &node_masses);
+        let q_val_mutated = SignedFixed::from_bits(0i32.wrapping_sub(q_val_raw.val));
+        #[cfg(not(feature = "mutant_2"))]
+        let q_val_mutated = q_val_raw;
+        mass_pow_by_q[Q_IDX & 3] = fixed_pow_per_node(q_val_mutated, &node_masses);
     });
 
-    unroll_8_static!(v, {
-        let has_children = !is_leaf[v & 7];
+    unroll_8_static!(V, {
+        let has_children = !is_leaf[V & 7];
 
         let mut is_subtree_leaf_v = [false; N];
-        unroll_8_static!(x, {
-            is_subtree_leaf_v[x] = is_subtree_leaf[v & 7][x & 7];
+        unroll_8_static!(X, {
+            is_subtree_leaf_v[X] = is_subtree_leaf[V & 7][X & 7];
         });
 
-        unroll_4_static!(q_idx, {
-            let w_flat = local_weights[v & 7][(2 * q_idx) & 7];
-            let w_desc = local_weights[v & 7][(2 * q_idx + 1) & 7];
+        unroll_4_static!(Q_IDX, {
+            let w_flat = local_weights[V & 7][(2 * Q_IDX) & 7];
+            let w_desc = local_weights[V & 7][(2 * Q_IDX + 1) & 7];
 
             // Divergence guard (CMCA-107): only update this (v, q_idx) slot's
             // weights when the local divergence kappa_v exceeds
             // epsilon_kappa, matching the module doc comment's contract and
             // the f64 reference oracle's `update_active = kappa > epsilon_kappa`.
-            let kappa = compute_kappa(v, &mass_pow_by_q[q_idx & 3], parent, &is_subtree_leaf);
+            let kappa = compute_kappa(V, &mass_pow_by_q[Q_IDX & 3], parent, &is_subtree_leaf);
             let kappa_exceeds = kappa.val > (epsilon_kappa.val as i32);
             let is_updating = has_children & update_allowed & kappa_exceeds;
-            local_weights[v & 7][(2 * q_idx) & 7] = NonNegativeFixed::from_bits(const_select_u32(
+            local_weights[V & 7][(2 * Q_IDX) & 7] = NonNegativeFixed::from_bits(const_select_u32(
                 is_updating as u32,
                 (w_flat
-                    * SignedFixed::from_bits((beta * payoffs[v & 7][(2 * q_idx) & 7]).val as i32)
+                    * SignedFixed::from_bits((beta * payoffs[V & 7][(2 * Q_IDX) & 7]).val as i32)
                         .exp())
                 .val,
                 w_flat.val,
             ));
-            local_weights[v & 7][(2 * q_idx + 1) & 7] =
+            local_weights[V & 7][(2 * Q_IDX + 1) & 7] =
                 NonNegativeFixed::from_bits(const_select_u32(
                     is_updating as u32,
                     (w_desc
                         * SignedFixed::from_bits(
-                            (beta * payoffs[v & 7][(2 * q_idx + 1) & 7]).val as i32,
+                            (beta * payoffs[V & 7][(2 * Q_IDX + 1) & 7]).val as i32,
                         )
                         .exp())
                     .val,
@@ -2035,16 +1967,16 @@ pub fn allocate_in(
                 ));
         });
 
-        unroll_4_static!(q_idx, {
-            let w_flat = local_weights[v & 7][(2 * q_idx) & 7];
-            let w_desc = local_weights[v & 7][(2 * q_idx + 1) & 7];
+        unroll_4_static!(Q_IDX, {
+            let w_flat = local_weights[V & 7][(2 * Q_IDX) & 7];
+            let w_desc = local_weights[V & 7][(2 * Q_IDX + 1) & 7];
             let sum_div = w_flat + w_desc;
-            local_weights[v & 7][(2 * q_idx) & 7] = NonNegativeFixed::from_bits(const_select_u32(
+            local_weights[V & 7][(2 * Q_IDX) & 7] = NonNegativeFixed::from_bits(const_select_u32(
                 update_allowed as u32,
                 w_flat.saturating_div(sum_div).val,
                 w_flat.val,
             ));
-            local_weights[v & 7][(2 * q_idx + 1) & 7] =
+            local_weights[V & 7][(2 * Q_IDX + 1) & 7] =
                 NonNegativeFixed::from_bits(const_select_u32(
                     update_allowed as u32,
                     w_desc.saturating_div(sum_div).val,
@@ -2057,23 +1989,24 @@ pub fn allocate_in(
     let mut new_max_w = NonNegativeFixed::ZERO;
 
     // Reload root weights
-    unroll_8_static!(idx, {
-        let matches = const_eq_u32(root_idx as u32, idx as u32);
-        unroll_8_static!(e, {
-            root_weights[e & 7] = NonNegativeFixed::from_bits(const_select_u32(
+    unroll_8_static!(IDX, {
+        let matches = const_eq_u32(root_idx as u32, IDX as u32);
+        unroll_8_static!(E, {
+            root_weights[E & 7] = NonNegativeFixed::from_bits(const_select_u32(
                 matches,
-                local_weights[idx & 7][e & 7].val,
-                root_weights[e & 7].val,
+                local_weights[IDX & 7][E & 7].val,
+                root_weights[E & 7].val,
             ));
         });
     });
 
-    unroll_8_static!(e, {
-        let w = root_weights[e & 7];
+    unroll_8_static!(E, {
+        let w = root_weights[E & 7];
         let is_greater = const_lt_u32(new_max_w.val, w.val);
         new_max_w = NonNegativeFixed::from_bits(const_select_u32(is_greater, w.val, new_max_w.val));
-        new_dom_mode = const_select_u32(is_greater, e as u32, new_dom_mode);
+        new_dom_mode = const_select_u32(is_greater, E as u32, new_dom_mode);
     });
+    let _ = new_max_w;
 
     let did_switch = (new_dom_mode != local_prev_mode) & can_switch & !freeze_learning & proof_some;
     local_last_switch_t = const_select_u32(did_switch as u32, t, local_last_switch_t);
@@ -2081,44 +2014,46 @@ pub fn allocate_in(
 
     let mut pi_kq = [[[NonNegativeFixed::ZERO; N]; Q]; K];
 
-    unroll_4_static!(k, {
+    unroll_4_static!(K_IDX, {
         #[cfg(feature = "mutant_1")]
-        const k_actual: usize = 0;
+        const K_ACTUAL: usize = 0;
         #[cfg(not(feature = "mutant_1"))]
-        const k_actual: usize = k;
+        const K_ACTUAL: usize = K_IDX;
 
-        unroll_4_static!(q_idx, {
-            let q_val_mutated = SignedFixed::from_bits(lenses[q_idx & 3].q.val);
+        unroll_4_static!(Q_IDX, {
+            let q_val_mutated = SignedFixed::from_bits(lenses[Q_IDX & 3].q.val);
             #[cfg(feature = "mutant_2")]
             let q_val_mutated = SignedFixed::from_bits(0i32.wrapping_sub(q_val_mutated.val));
 
             let res_kq = compute_pi_kq_for_kq(
-                k_actual,
-                q_idx,
-                q_val_mutated,
+                LensQuery {
+                    k_actual: K_ACTUAL,
+                    q_idx: Q_IDX,
+                    q_val: q_val_mutated,
+                },
                 parent,
                 &is_leaf,
                 &is_subtree_leaf,
                 &node_masses,
                 &local_weights,
             );
-            unroll_8_static!(x, pi_kq[k & 3][q_idx & 3][x & 7] = res_kq[x & 7]);
+            unroll_8_static!(X, pi_kq[K_IDX & 3][Q_IDX & 3][X & 7] = res_kq[X & 7]);
         });
     });
 
     let mut pi_combined = [NonNegativeFixed::ZERO; N];
-    unroll_4_static!(k, {
-        unroll_4_static!(q_idx, {
-            unroll_8_static!(x, {
-                let term = lambda[k & 3][q_idx & 3] * pi_kq[k & 3][q_idx & 3][x & 7];
-                pi_combined[x & 7] += term;
+    unroll_4_static!(K_IDX, {
+        unroll_4_static!(Q_IDX, {
+            unroll_8_static!(X, {
+                let term = lambda[K_IDX & 3][Q_IDX & 3] * pi_kq[K_IDX & 3][Q_IDX & 3][X & 7];
+                pi_combined[X & 7] += term;
             });
         });
     });
 
     let mut pi_res = [NonNegativeFixed::ZERO; N];
     let mut priced_sum = NonNegativeFixed::ZERO;
-    unroll_8_static!(x, {
+    unroll_8_static!(X, {
         // CMCA-122: since CMCA-103, `price_err` (mu[x] > mu_max) refuses
         // *unconditionally* before this computation's result can be
         // observed on any `Ok` path (see `selection_critical_error` below),
@@ -2143,13 +2078,13 @@ pub fn allocate_in(
         #[cfg(feature = "mutant_5")]
         let mu_actual = mu_max;
         #[cfg(not(feature = "mutant_5"))]
-        let mu_actual = clip(mu[x & 7], NonNegativeFixed::ZERO, mu_max);
+        let mu_actual = clip(mu[X & 7], NonNegativeFixed::ZERO, mu_max);
 
-        let p = pi_combined[x & 7]
-            * SignedFixed::from_bits(0i32.wrapping_sub((mu_actual * costs[x & 7]).val as i32))
+        let p = pi_combined[X & 7]
+            * SignedFixed::from_bits(0i32.wrapping_sub((mu_actual * costs[X & 7]).val as i32))
                 .exp();
         priced_sum +=
-            NonNegativeFixed::from_bits(const_select_u32(is_leaf[x & 7] as u32, p.val, 0));
+            NonNegativeFixed::from_bits(const_select_u32(is_leaf[X & 7] as u32, p.val, 0));
     });
     let psd = NonNegativeFixed::from_bits(const_select_u32(
         const_eq_u32(priced_sum.val, 0),
@@ -2157,10 +2092,10 @@ pub fn allocate_in(
         priced_sum.val,
     ));
     let mut nl = 0u32;
-    unroll_8_static!(i, {
-        nl += is_leaf[i & 7] as u32;
+    unroll_8_static!(I, {
+        nl += is_leaf[I & 7] as u32;
     });
-    unroll_8_static!(x, {
+    unroll_8_static!(X, {
         // Second mutant_5 site (2026-10-01 retirement + re-arm, ledger:
         // tests/mutant_kill_survivors.rs): same substitution as the
         // `priced_sum` loop above -- the mutant prices `p_mu` from the
@@ -2171,10 +2106,10 @@ pub fn allocate_in(
         #[cfg(feature = "mutant_5")]
         let mu_actual = mu_max;
         #[cfg(not(feature = "mutant_5"))]
-        let mu_actual = clip(mu[x & 7], NonNegativeFixed::ZERO, mu_max);
+        let mu_actual = clip(mu[X & 7], NonNegativeFixed::ZERO, mu_max);
 
-        let p_mu = (pi_combined[x & 7]
-            * SignedFixed::from_bits(0i32.wrapping_sub((mu_actual * costs[x & 7]).val as i32))
+        let p_mu = (pi_combined[X & 7]
+            * SignedFixed::from_bits(0i32.wrapping_sub((mu_actual * costs[X & 7]).val as i32))
                 .exp())
         .saturating_div(psd);
 
@@ -2185,19 +2120,19 @@ pub fn allocate_in(
 
         // Use lookup table to avoid division
         let mut nl_recip = NonNegativeFixed::ZERO;
-        unroll_9_static!(idx, {
-            let matches = const_eq_u32(nl, idx as u32);
+        unroll_9_static!(IDX, {
+            let matches = const_eq_u32(nl, IDX as u32);
             nl_recip = NonNegativeFixed::from_bits(const_select_u32(
                 matches,
-                LEAF_RECIP[idx].val,
+                LEAF_RECIP[IDX].val,
                 nl_recip.val,
             ));
         });
 
         let val = (eta_actual * nl_recip) + ((NonNegativeFixed::ONE - eta_actual) * p_mu);
-        let pi_val = pi_res[x & 7];
-        pi_res[x & 7] = NonNegativeFixed::from_bits(const_select_u32(
-            is_leaf[x & 7] as u32,
+        let pi_val = pi_res[X & 7];
+        pi_res[X & 7] = NonNegativeFixed::from_bits(const_select_u32(
+            is_leaf[X & 7] as u32,
             val.val,
             pi_val.val,
         ));
@@ -2208,8 +2143,8 @@ pub fn allocate_in(
     // only ever saw `err_val` below, never `pi_res[x].err`. Fold them in so
     // `NumericRangeExceeded`/`UnsupportedDomain` become reachable.
     let mut numeric_err = u32::MAX;
-    unroll_8_static!(x, {
-        numeric_err = crate::fixed::branchless_err_acc(numeric_err, pi_res[x & 7].err);
+    unroll_8_static!(X, {
+        numeric_err = crate::fixed::branchless_err_acc(numeric_err, pi_res[X & 7].err);
     });
     let numeric_has_err = const_eq_u32(numeric_err, u32::MAX) == 0;
 
@@ -2256,12 +2191,12 @@ pub fn allocate_in(
     // rather than the proof-gated `has_error` bucket.
     let selection_critical_error = q_err | price_err | eta_err | numeric_has_err;
     let has_refusal = selection_critical_error | (has_error & !degrade_to_certified_selection);
-    unroll_8_static!(v, {
-        unroll_8_static!(e, {
-            weights[v & 7][e & 7] = NonNegativeFixed::from_bits(const_select_u32(
+    unroll_8_static!(V, {
+        unroll_8_static!(E, {
+            weights[V & 7][E & 7] = NonNegativeFixed::from_bits(const_select_u32(
                 has_refusal as u32,
-                weights[v & 7][e & 7].val,
-                local_weights[v & 7][e & 7].val,
+                weights[V & 7][E & 7].val,
+                local_weights[V & 7][E & 7].val,
             ));
         });
     });
@@ -2636,34 +2571,33 @@ pub fn allocate_single_lens(
     let m_max = region.m_max;
 
     let mut is_leaf = [true; N];
-    unroll_8_static!(i, {
-        unroll_8_static!(j, {
-            let is_match = parent[j & 7] == i as i32;
-            is_leaf[i & 7] &= !is_match;
+    unroll_8_static!(I, {
+        unroll_8_static!(J, {
+            let is_match = parent[J & 7] == I as i32;
+            is_leaf[I & 7] &= !is_match;
         });
     });
 
-    #[allow(non_snake_case)]
-    let P = ancestor_doubling_table(parent);
-    #[allow(non_snake_case)]
-    let P_bb = core::hint::black_box(P);
+    let p = ancestor_doubling_table(parent);
+    let p_bb = core::hint::black_box(p);
 
     let mut is_descendant = [[false; N]; N];
-    unroll_8_static!(i, {
-        unroll_8_static!(j, {
-            let mut matched = const_eq_u32(j as u32, i as u32);
-            unroll_8_static!(level, {
-                matched |= const_eq_u32(P_bb[level][j] as u32, i as u32);
+    unroll_8_static!(I, {
+        unroll_8_static!(J, {
+            let mut matched = const_eq_u32(J as u32, I as u32);
+            unroll_8_static!(LEVEL, {
+                matched |= const_eq_u32(p_bb[LEVEL][J] as u32, I as u32);
             });
-            is_descendant[i][j] = matched != 0;
+            is_descendant[I][J] = matched != 0;
         });
     });
     let is_descendant = core::hint::black_box(is_descendant);
 
     let mut is_subtree_leaf = [[false; N]; N];
-    unroll_8_static!(i, {
-        unroll_8_static!(k, {
-            is_subtree_leaf[i & 7][k & 7] = is_leaf[k & 7] & is_descendant[i & 7][k & 7];
+    unroll_8_static!(I, {
+        unroll_8_static!(K_IDX, {
+            is_subtree_leaf[I & 7][K_IDX & 7] =
+                is_leaf[K_IDX & 7] & is_descendant[I & 7][K_IDX & 7];
         });
     });
 
@@ -2674,8 +2608,8 @@ pub fn allocate_single_lens(
     // formula so the two can never compute different masses for the same
     // `states`.
     let mut node_masses = [[NonNegativeFixed::ZERO; N]; K];
-    unroll_8_static!(i, {
-        let state = &states[i & 7];
+    unroll_8_static!(I, {
+        let state = &states[I & 7];
         let f_recomp = state.factors[FACTOR_RECOMPUTATION_COST];
         let f_verify = state.factors[FACTOR_VERIFICATION_COST];
         let f_stand = state.factors[FACTOR_STANDING];
@@ -2691,21 +2625,23 @@ pub fn allocate_single_lens(
         let m_retrieval = f_bval * f_retrieve;
         let m_sched = f_bval * f_sched;
 
-        node_masses[MEASURE_CACHE][i & 7] = m_cache;
-        node_masses[MEASURE_RETRIEVAL][i & 7] = m_retrieval;
-        node_masses[MEASURE_SCHEDULING][i & 7] = m_sched;
-        node_masses[MEASURE_SEARCH][i & 7] = m_search;
+        node_masses[MEASURE_CACHE][I & 7] = m_cache;
+        node_masses[MEASURE_RETRIEVAL][I & 7] = m_retrieval;
+        node_masses[MEASURE_SCHEDULING][I & 7] = m_sched;
+        node_masses[MEASURE_SEARCH][I & 7] = m_search;
     });
-    unroll_4_static!(k, {
-        unroll_8_static!(i, {
-            node_masses[k & 3][i & 7] = clip(node_masses[k & 3][i & 7], m_min, m_max);
+    unroll_4_static!(K_IDX, {
+        unroll_8_static!(I, {
+            node_masses[K_IDX & 3][I & 7] = clip(node_masses[K_IDX & 3][I & 7], m_min, m_max);
         });
     });
 
     Ok(compute_pi_kq_for_kq(
-        measure,
-        lens_idx,
-        q,
+        LensQuery {
+            k_actual: measure,
+            q_idx: lens_idx,
+            q_val: q,
+        },
         parent,
         &is_leaf,
         &is_subtree_leaf,

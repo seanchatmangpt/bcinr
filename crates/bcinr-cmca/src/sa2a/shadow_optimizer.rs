@@ -138,7 +138,6 @@ pub fn analyze_population<const C: usize, const K: usize, const D: usize>(
 ///
 /// Random coefficients, if desired, are supplied explicitly as ppm values by
 /// the shadow caller. This function itself is deterministic and powerless.
-#[allow(clippy::too_many_arguments)]
 pub fn attraction_proposal<const C: usize, const K: usize, const D: usize>(
     candidates: &[ShadowCandidate<D>; C],
     analysis: &PopulationAnalysis<K>,

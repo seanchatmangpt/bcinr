@@ -99,9 +99,6 @@ const FLAGS: [ObservatoryFlag; 8] = [
     ObservatoryFlag::RecertificationCandidate,
 ];
 
-#[allow(deprecated)]
-use crate::allocator::CertificateReceipt;
-
 /// Wraps a raw observatory flag code into a `Result` type branchlessly.
 ///
 /// A flag code of `5` (corresponding to `RecertificationCandidate`) represents success and
@@ -115,10 +112,13 @@ use crate::allocator::CertificateReceipt;
 pub fn wrap_observatory_result(
     flag_code: u32,
     digest: u64,
-) -> Result<CertificateReceipt, ObservatoryFlag> {
+) -> Result<crate::allocator::CertificateReceipt, ObservatoryFlag> {
     let flag = FLAGS[(flag_code as usize) & 7];
     let is_recert = const_eq_u32(flag_code, 5);
-    let outcomes = [Err(flag), Ok(CertificateReceipt::new(digest))];
+    let outcomes = [
+        Err(flag),
+        Ok(crate::allocator::CertificateReceipt::new(digest)),
+    ];
     outcomes[is_recert as usize]
 }
 
@@ -159,7 +159,7 @@ pub fn evaluate_calibration(
     epsilon_drift: NonNegativeFixed,
     s_meas: NonNegativeFixed,
     s_leaf: NonNegativeFixed,
-) -> Result<CertificateReceipt, ObservatoryFlag> {
+) -> Result<crate::allocator::CertificateReceipt, ObservatoryFlag> {
     let kappa_hat = artifact.point_estimate;
     let kappa_under = artifact.lower_bound;
     let gamma_min_plus_under = artifact.gram_lower_bound;

@@ -29,8 +29,6 @@
 // un-deprecating the types for production callers.
 #![allow(deprecated)]
 
-// CMCA-102/CMCA-114: the deprecated authority chain is the subject of this example.
-#[allow(deprecated)]
 use bcinr_cmca::allocator::{
     allocate, AdaptiveUpdate, AdmittedControlState, CertificateReceipt, CertifiedLearning,
     EnvelopeReceipt, OutcomeReceipt, StabilityRefusal,
@@ -44,8 +42,6 @@ use bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST;
 /// A trivially-admitted proof of adaptive update, the same construction
 /// `tests/case_studies.rs` uses -- production callers would thread through
 /// a real, previously-certified `AdaptiveUpdate` instead.
-#[allow(deprecated)] // CMCA-102/CMCA-114: authority chain pending Hoare-logic verification;
-                     // example mirrors tests/case_studies.rs's trivial admission, not a production pattern.
 fn get_proof() -> Option<AdaptiveUpdate<CertifiedLearning>> {
     AdaptiveUpdate::admit_adaptive_update(
         AdmittedControlState::admit_control_state(0),

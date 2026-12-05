@@ -37,10 +37,8 @@
 //! (`blake3::Hasher::new_derive_key` with [`INPUTS_DIGEST_DOMAIN`]), a collision-resistant
 //! commitment to the states / parent forest / MWU weights.
 
-#![allow(clippy::needless_range_loop)] // mirrors allocate_in's own index-parallel arrays
-
 use crate::allocator::{
-    ancestor_doubling_table, check_hierarchy_acyclic, clip, compute_pi_kq_for_kq,
+    ancestor_doubling_table, check_hierarchy_acyclic, clip, compute_pi_kq_for_kq, LensQuery,
 };
 use crate::fixed::{NonNegativeFixed, SignedFixed};
 use crate::projections::consequence_mass::case_studies::{
@@ -172,30 +170,30 @@ fn inputs_digest(
 /// `allocate_in`'s inline computation exactly (same `ancestor_doubling_table` witness).
 fn derive_topology(parent: &[i32; N]) -> ([bool; N], [[bool; N]; N]) {
     let mut is_leaf = [true; N];
-    for i in 0..N {
-        for j in 0..N {
-            if parent[j] == i as i32 {
-                is_leaf[i] = false;
+    for (i, leaf) in is_leaf.iter_mut().enumerate() {
+        for &p_node in parent {
+            if p_node == i as i32 {
+                *leaf = false;
             }
         }
     }
 
     let p = ancestor_doubling_table(parent);
     let mut is_descendant = [[false; N]; N];
-    for i in 0..N {
-        for j in 0..N {
+    for (i, row) in is_descendant.iter_mut().enumerate() {
+        for (j, cell) in row.iter_mut().enumerate() {
             let mut matched = j == i;
-            for level in 0..8 {
-                matched |= p[level][j] == i as i32;
+            for level in &p {
+                matched |= level[j] == i as i32;
             }
-            is_descendant[i][j] = matched;
+            *cell = matched;
         }
     }
 
     let mut is_subtree_leaf = [[false; N]; N];
-    for i in 0..N {
-        for k in 0..N {
-            is_subtree_leaf[i][k] = is_leaf[k] && is_descendant[i][k];
+    for (i, row) in is_subtree_leaf.iter_mut().enumerate() {
+        for (k, cell) in row.iter_mut().enumerate() {
+            *cell = is_leaf[k] && is_descendant[i][k];
         }
     }
 
@@ -210,8 +208,7 @@ fn derive_node_masses(
     m_max: NonNegativeFixed,
 ) -> [[NonNegativeFixed; N]; K] {
     let mut node_masses = [[NonNegativeFixed::ZERO; N]; K];
-    for i in 0..N {
-        let state = &states[i];
+    for (i, state) in states.iter().enumerate() {
         let f_recomp = state.factors[FACTOR_RECOMPUTATION_COST];
         let f_verify = state.factors[FACTOR_VERIFICATION_COST];
         let f_stand = state.factors[FACTOR_STANDING];
@@ -233,22 +230,25 @@ fn derive_node_masses(
         node_masses[MEASURE_SEARCH][i] = m_search;
     }
 
-    for k in 0..K {
-        for i in 0..N {
-            node_masses[k][i] = clip(node_masses[k][i], m_min, m_max);
+    for row in &mut node_masses {
+        for mass in row.iter_mut() {
+            *mass = clip(*mass, m_min, m_max);
         }
     }
 
     node_masses
 }
 
-/// Recomputes candidate `candidate_id`'s share under `(measure, lens_index)`, using
-/// exactly the same topology witness and per-lens kernel `allocate_in` uses internally.
-#[allow(clippy::too_many_arguments)]
-fn recompute_share(
+struct ShareQuery {
     candidate_id: usize,
     measure: usize,
     lens_index: usize,
+}
+
+/// Recomputes candidate `query.candidate_id`'s share under `(query.measure, query.lens_index)`,
+/// using exactly the same topology witness and per-lens kernel `allocate_in` uses internally.
+fn recompute_share(
+    query: ShareQuery,
     states: &[PackedSemanticState; N],
     parent: &[i32; N],
     weights: &[[NonNegativeFixed; 2 * Q]; N],
@@ -258,18 +258,20 @@ fn recompute_share(
 ) -> NonNegativeFixed {
     let (is_leaf, is_subtree_leaf) = derive_topology(parent);
     let node_masses = derive_node_masses(states, m_min, m_max);
-    let q_val = SignedFixed::from_bits(lenses[lens_index].q.val);
+    let q_val = SignedFixed::from_bits(lenses[query.lens_index].q.val);
     let pi = compute_pi_kq_for_kq(
-        measure,
-        lens_index,
-        q_val,
+        LensQuery {
+            k_actual: query.measure,
+            q_idx: query.lens_index,
+            q_val,
+        },
         parent,
         &is_leaf,
         &is_subtree_leaf,
         &node_masses,
         weights,
     );
-    pi[candidate_id]
+    pi[query.candidate_id]
 }
 
 /// Seals an [`AllocationReceipt`] for candidate `candidate_id`'s share under
@@ -307,9 +309,11 @@ pub fn seal_allocation_receipt(
     }
 
     let share = recompute_share(
-        candidate_id,
-        measure,
-        lens_index,
+        ShareQuery {
+            candidate_id,
+            measure,
+            lens_index,
+        },
         states,
         parent,
         weights,
@@ -372,9 +376,11 @@ pub fn verify_allocation_receipt(
     }
 
     let recomputed = recompute_share(
-        b.candidate_id,
-        b.measure,
-        b.lens_index,
+        ShareQuery {
+            candidate_id: b.candidate_id,
+            measure: b.measure,
+            lens_index: b.lens_index,
+        },
         states,
         parent,
         weights,
