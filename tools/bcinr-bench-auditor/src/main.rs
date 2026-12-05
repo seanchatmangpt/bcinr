@@ -19,7 +19,6 @@ fn str_ends_with(s: &str, pat: &str) -> bool {
     s.as_bytes()[s.len() - pat.len()..] == *pat.as_bytes()
 }
 
-#[allow(clippy::unnecessary_get_then_check)]
 fn is_cfg_test(attr: &Attribute) -> bool {
     if attr.path().is_ident("cfg") {
         let mut is_test = false;
@@ -102,7 +101,6 @@ impl<'ast> Visit<'ast> for BenchVisitor {
     }
 }
 
-#[allow(clippy::unnecessary_get_then_check)]
 fn main() {
     let mut logic_fns = HashSet::new();
 
@@ -173,7 +171,7 @@ fn main() {
 
     let mut missing = Vec::new();
     for fn_name in &logic_fns {
-        if bench_idents.get(fn_name).is_none() {
+        if !bench_idents.contains(fn_name) {
             missing.push(fn_name.clone());
         }
     }

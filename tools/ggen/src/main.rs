@@ -1,4 +1,3 @@
-#![allow(clippy::eq_op, clippy::erasing_op, clippy::identity_op)]
 use walkdir::WalkDir;
 
 /// Counterfactual & Falsification Test Generator
@@ -88,8 +87,6 @@ fn main() {
 #[derive(Clone, Debug)]
 struct Algorithm {
     name: String,
-    #[allow(dead_code)]
-    path: String,
 }
 
 fn discover_algorithms(root: &str) -> Vec<Algorithm> {
@@ -108,10 +105,7 @@ fn discover_algorithms(root: &str) -> Vec<Algorithm> {
             .to_string();
 
         if name != "mod" {
-            algos.push(Algorithm {
-                name,
-                path: path.to_string_lossy().to_string(),
-            });
+            algos.push(Algorithm { name });
         }
     }
 
@@ -348,7 +342,7 @@ fn test_comparison_total_order() -> u32 {
     // Test: Comparison must form a total order (reflexive, antisymmetric, transitive)
     for a in [0u32, 1, 42, u32::MAX / 2, u32::MAX] {
         // Reflexive: a <= a
-        if !(a <= a) {
+        if !(a <= std::hint::black_box(a)) {
             failures += 1;
         }
 
@@ -409,7 +403,7 @@ fn test_swar_cross_lane_isolation() -> u32 {
             let original_others = word & other_lanes_mask;
 
             // Simple bitwise operation: AND with a constant that has all bits in other lanes
-            let result = word & 0xFFFF_FFFF_FFFF_FFFF;
+            let result = word & std::hint::black_box(0xFFFF_FFFF_FFFF_FFFF);
             let result_others = result & other_lanes_mask;
 
             if original_others != result_others {
@@ -658,6 +652,10 @@ fn test_min_max_associativity() -> u32 {
 // PHASE 4: Mask-Based Selection (Branchless Conditionals)
 // ============================================================================
 
+fn branchless_select(mask: u32, a: u32, b: u32) -> u32 {
+    (mask & a) | (!mask & b)
+}
+
 /// Test: Mask(0) and Mask(1) laws
 /// Property: select(0, a, b) == b, select(-1, a, b) == a
 /// Falsified by: Inverted mask or incorrect masking logic
@@ -668,7 +666,7 @@ fn test_mask_zero_one_law() -> u32 {
     for a in [0u32, 42, u32::MAX / 2, u32::MAX] {
         for b in [0u32, 1, 1000, u32::MAX / 2, u32::MAX] {
             // Test mask = 0 (all bits false)
-            let select_false = (0 & a) | (!0 & b); // Should be b
+            let select_false = branchless_select(0, a, b); // Should be b
             if select_false != b {
                 println!(
                     "FAIL [MASK_0]: select(0, {}, {}) = {}, expected {}",
@@ -678,8 +676,7 @@ fn test_mask_zero_one_law() -> u32 {
             }
 
             // Test mask = 0xFFFFFFFF (all bits true)
-            let all_ones = u32::MAX;
-            let select_true = (all_ones & a) | (!all_ones & b); // Should be a
+            let select_true = branchless_select(u32::MAX, a, b); // Should be a
             if select_true != a {
                 println!(
                     "FAIL [MASK_1]: select(-1, {}, {}) = {}, expected {}",
@@ -730,15 +727,15 @@ fn test_xor_self_cancellation() -> u32 {
     let mut failures = 0;
 
     let vals = [0u64, 1, 42, u64::MAX / 2, u64::MAX - 1, u64::MAX];
-    for x in &vals {
-        let xor_self = x ^ x;
+    for &x in &vals {
+        let xor_self = x ^ std::hint::black_box(x);
         if xor_self != 0 {
             println!("FAIL [XOR_SELF]: {} ^ {} = {}, expected 0", x, x, xor_self);
             failures += 1;
         }
 
-        let xor_zero = x ^ 0;
-        if xor_zero != *x {
+        let xor_zero = x ^ std::hint::black_box(0);
+        if xor_zero != x {
             println!("FAIL [XOR_ZERO]: {} ^ 0 = {}, expected {}", x, xor_zero, x);
             failures += 1;
         }
