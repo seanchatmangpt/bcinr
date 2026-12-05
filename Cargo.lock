@@ -152,7 +152,6 @@ dependencies = [
  "chicago-tdd-tools",
  "chrono",
  "divan",
- "prolog8",
  "proptest",
  "serde",
  "serde_json",
@@ -1173,18 +1172,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "prolog8"
-version = "26.7.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d0e9a50b3f5d83f84834af019f8d55aae339ed9cc0fa350be81a1c85d540127"
-dependencies = [
- "blake3",
- "serde",
- "serde_json",
- "smallvec",
-]
-
-[[package]]
 name = "proptest"
 version = "1.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1506,7 +1493,6 @@ version = "1.0.150"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8014e44b4736ed0538adeecded0fce2a272f22dc9578a7eb6b2d9993c74cfb9"
 dependencies = [
- "indexmap",
  "itoa",
  "memchr",
  "serde",
@@ -1573,9 +1559,6 @@ name = "smallvec"
 version = "1.15.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8ed6a63f02c8539c91a8685a86f4099661ba3da017932f6ebbea6de3f0fa7c90"
-dependencies = [
- "serde",
-]
 
 [[package]]
 name = "syn"

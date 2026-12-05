@@ -15,8 +15,6 @@ readme = "../../README.md"
 [dependencies]
 # BLAKE3 for receipt chaining
 blake3 = "1"
-# Prolog8 kernel — admission gate (R ⊢ A).
-prolog8 = { version = "26.6.25" }
 # Canonical OCEL and PDDL transport types. Upgrade to 26.7.24 after the
 # quick-xml security release is published; see wasm4pm-compat PR #6.
 wasm4pm-compat = { version = "26.6.29" }
