@@ -9,7 +9,10 @@ The verdict is the one judgement both make in the same vocabulary.
 Exit 1 on any disagreement. A disagreement is a finding in one of the two
 implementations, not a tolerance to widen.
 """
-import json, os, subprocess, sys
+import json
+import os
+import subprocess
+import sys
 
 if sys.version_info < (3, 10):
     sys.exit(
