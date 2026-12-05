@@ -4,8 +4,8 @@ force: true
 sparql:
   targets: |
     PREFIX bp: <https://bcinr.dev/prims#>
-    SELECT ?fn_name ?call_a ?call_b ?ord WHERE {
-      ?t a bp:CtTarget ; bp:fnName ?fn_name ; bp:callA ?call_a ; bp:callB ?call_b ; bp:order ?ord .
+    SELECT ?fn_name ?call_expr ?ord WHERE {
+      ?t a bp:CtTarget ; bp:fnName ?fn_name ; bp:callExpr ?call_expr ; bp:order ?ord .
     } ORDER BY ?ord
 ---
 //! dudect-style leakage harness for `bcinr_logic::ct`: Welch t-test over CPU cycle counts
@@ -78,21 +78,22 @@ impl Xs {
 }
 
 /// Collect cycle counts for both classes (interleaved by random coin), crop the slowest 5%.
+/// Both classes invoke the identical `op(c, r)` so class dispatch never creates I-cache skew.
 fn measure_seeded(
     seed: u64,
-    fa: &mut impl FnMut(u64) -> u64,
-    fb: &mut impl FnMut(u64) -> u64,
+    op: &mut impl FnMut(u64, u64) -> u64,
 ) -> f64 {
     let mut rng = Xs(seed);
     let mut ta = Vec::with_capacity(SAMPLES / 2 + BATCH);
     let mut tb = Vec::with_capacity(SAMPLES / 2 + BATCH);
     for _ in 0..SAMPLES {
         let class_b = rng.next() & 1 == 1;
+        let c = black_box(class_b as u64);
         let r = rng.next();
         let s = cycles();
         let mut acc = 0u64;
         for i in 0..BATCH as u64 {
-            acc ^= if class_b { fb(r ^ i) } else { fa(r ^ i) };
+            acc ^= op(c, r ^ i);
         }
         black_box(acc);
         let dt = cycles().wrapping_sub(s) as f64;
@@ -110,12 +111,12 @@ fn measure_seeded(
 }
 
 /// Retry-once policy: returns (t1, t2). Second run only happens if the first exceeds threshold.
-fn measure(mut fa: impl FnMut(u64) -> u64, mut fb: impl FnMut(u64) -> u64) -> (f64, f64) {
-    let t1 = measure_seeded(0x9E37_79B9_7F4A_7C15, &mut fa, &mut fb);
+fn measure(mut op: impl FnMut(u64, u64) -> u64) -> (f64, f64) {
+    let t1 = measure_seeded(0x9E37_79B9_7F4A_7C15, &mut op);
     if t1.abs() <= T_THRESHOLD {
         return (t1, t1);
     }
-    let t2 = measure_seeded(0xD1B5_4A32_D192_ED03, &mut fa, &mut fb);
+    let t2 = measure_seeded(0xD1B5_4A32_D192_ED03, &mut op);
     (t1, t2)
 }
 
@@ -126,25 +127,23 @@ fn flagged(t: (f64, f64)) -> bool {
 /// Positive control: a deliberately data-dependent loop must be flagged, else the harness is vacuous.
 #[test]
 fn dudect_detects_leaky_control() {
-    let t = measure(
-        |r| black_box(r),
-        |r| {
+    let t = measure(|c, r| {
+        if c == 0 {
+            black_box(r)
+        } else {
             let mut x = r;
             for _ in 0..(r & 0x3f) + 64 {
                 x = black_box(x.wrapping_mul(31).wrapping_add(1));
             }
             x
-        },
-    );
+        }
+    });
     assert!(flagged(t), "harness failed to flag leaky control, t={t:?}");
 }
 {% for row in targets %}
 #[test]
 fn dudect_{{ row.fn_name }}() {
-    let t = measure(
-        |r| u64::from({{ row.call_a }}),
-        |r| u64::from({{ row.call_b }}),
-    );
+    let t = measure(|c, r| u64::from({{ row.call_expr }}));
     assert!(!flagged(t), "{{ row.fn_name }} leaks: t={t:?}");
 }
 {% endfor %}

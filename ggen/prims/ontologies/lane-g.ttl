@@ -28,6 +28,8 @@ bp:ChaseLev a bp:Primitive ; bp:typeName "ChaseLevDeque" ; bp:capLog2 8 .
 bp:Cont a bp:Descriptor ; bp:typeName "Continuation" ; bp:nRegs 6 ; bp:sizeBytes 64 .
 
 bp:ct_select_u8 a bp:CtTarget ; bp:fnName "ct_select_u8" ; bp:order 1 ;
-  bp:cls "u8" ; bp:callA "ct_select_u8(0, r as u8, 0x55)" ; bp:callB "ct_select_u8(1, r as u8, 0x55)" .
+  bp:cls "u8" ; bp:callA "ct_select_u8(0, r as u8, 0x55)" ; bp:callB "ct_select_u8(1, r as u8, 0x55)" ;
+  bp:callExpr "ct_select_u8(c as u8, r as u8, 0x55)" .
 bp:ct_select_u32 a bp:CtTarget ; bp:fnName "ct_select_u32" ; bp:order 2 ;
-  bp:cls "u32" ; bp:callA "ct_select_u32(0, r as u32, 0xBEEF)" ; bp:callB "ct_select_u32(1, r as u32, 0xBEEF)" .
+  bp:cls "u32" ; bp:callA "ct_select_u32(0, r as u32, 0xBEEF)" ; bp:callB "ct_select_u32(1, r as u32, 0xBEEF)" ;
+  bp:callExpr "ct_select_u32(c as u32, r as u32, 0xBEEF)" .

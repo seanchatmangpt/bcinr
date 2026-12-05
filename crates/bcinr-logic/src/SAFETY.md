@@ -12,8 +12,8 @@ This document catalogues every `unsafe` block in `crates/bcinr-logic/src/`, alon
 - **Proof** — Reference to formal verification (Hoare-logic, test oracle)
 - **Risk Level** — HIGH, MEDIUM, LOW
 
-**Total Unsafe Blocks:** 26  
-**Permitted Files:** 4 (mem.rs, packed_key_table.rs, deterministic_mpmc.rs, simd_dispatch.rs)  
+**Total Unsafe Blocks:** 33  
+**Permitted Files:** 6 (mem.rs, packed_key_table.rs, deterministic_mpmc.rs, simd_dispatch.rs, prims/spsc_ring.rs, prims/simd_neon.rs)  
 **Forbidden Files:** All other files (enforced via `#![forbid(unsafe_code)]`)
 
 ---
@@ -283,18 +283,12 @@ passed by value, so no aliasing or lifetime obligation crosses the call.
 
 ---
 
-### 6. Absent primitives (declared non-existent)
+### 6. `src/prims/` — Generated primitives (`ggen/prims/`)
 
-The following are **ABSENT** from `crates/bcinr-logic/src/` and contain no unsafe code to audit:
-
-- **Shared-memory (shm) ring: ABSENT.** The only ring code is the in-process `LockFreeMpmcRing`
-  (section 3/4) and the safe `SpscRingState` / `abstractions/spsc_ring_buffer.rs`. No cross-process
-  shared-memory mapping exists. `ggen/prims/templates/queue/spsc_ring.tera` is an unrendered template;
-  `crates/bcinr-logic/src/prims/` does not exist.
-- **Work-stealing deque (Chase-Lev): ABSENT.** `ggen/prims/templates/queue/chase_lev.tera` and
-  `bp:ChaseLev` in `ggen/prims/ontologies/lane-g.ttl` are unrendered template/ontology only; no
-  `ChaseLevDeque` type exists in any crate. Any PRD or receipt text asserting a shm ring or work-stealing
-  deque as delivered is an overclaim.
+- **Shared-memory (shm) ring: ABSENT.** No cross-process shared-memory mapping exists.
+- **In-process SPSC ring (`src/prims/spsc_ring.rs`):** Materialized from `ggen/prims/templates/queue/spsc_ring.tera` (1 `unsafe impl Sync`, 2 `unsafe` `UnsafeCell` slot accesses guarded by `Acquire`/`Release` cursor ordering).
+- **aarch64 NEON vector ops (`src/prims/simd_neon.rs`):** Materialized from `ggen/prims/templates/simd/neon.tera` (4 `#[cfg(target_arch = "aarch64")]` `unsafe` NEON intrinsic blocks over 16-byte arrays).
+- **Safe generated primitives:** `src/prims/chase_lev.rs` (`ChaseLevDeque`, `no_std`, no `unsafe`), `src/prims/continuation.rs` (`Continuation`, no `unsafe`), `src/prims/simd_portable.rs` (SWAR / wasm simd128, no `unsafe`).
 
 ---
 
@@ -302,7 +296,7 @@ The following are **ABSENT** from `crates/bcinr-logic/src/` and contain no unsaf
 
 ### Files Where Unsafe Is Allowed
 
-Only **four files** are exempt from `#![forbid(unsafe_code)]`:
+Only **six files** are exempt from `#![forbid(unsafe_code)]`:
 
 | File | Reason | Unsafe Count |
 |------|--------|-------------|
@@ -310,6 +304,8 @@ Only **four files** are exempt from `#![forbid(unsafe_code)]`:
 | `autonomic/packed_key_table.rs` | Type-safe byte reinterpretation | 1 |
 | `patterns/deterministic_mpmc.rs` | Lock-free MPMC primitives | 2 |
 | `simd_dispatch.rs` | CPU intrinsic calls (SSE + ARM NEON), compile-time cfg-gated | 22 |
+| `prims/spsc_ring.rs` | Generated SPSC ring (`unsafe impl Sync` + 2 `UnsafeCell` slot accesses) | 3 |
+| `prims/simd_neon.rs` | Generated aarch64 NEON intrinsics over 16-byte arrays | 4 |
 
 ### Files Where Unsafe Is FORBIDDEN
 
@@ -385,15 +381,27 @@ File a PR with:
 # Forbid unsafe in all non-exempt files
 RUSTFLAGS="-D warnings" cargo build -p bcinr-logic
 
-# Check for unsafe outside permitted files
-grep -rn "unsafe" crates/bcinr-logic/src --include="*.rs" | \
-  grep -v "forbid(unsafe_code)" | \
+# Check for unsafe blocks/fns/impls/traits outside the 6 permitted files
+grep -rn -E "unsafe[[:space:]]*(\{|fn|impl|trait)" crates/bcinr-logic/src --include="*.rs" | \
   grep -v "mem.rs" | \
   grep -v "packed_key_table.rs" | \
   grep -v "deterministic_mpmc.rs" | \
   grep -v "simd_dispatch.rs" | \
+  grep -v "prims/spsc_ring.rs" | \
+  grep -v "prims/simd_neon.rs" | \
   wc -l
-# Expected: 0 only if comments/docs mentioning the word 'unsafe' are also absent; otherwise inspect matches for `unsafe {`/`unsafe fn`
+# Expected: 0
+
+# Verify exact permitted count across the 6 permitted files (1 + 1 + 2 + 22 + 3 + 4 = 33)
+grep -rn -E "unsafe[[:space:]]*(\{|impl)" \
+  crates/bcinr-logic/src/mem.rs \
+  crates/bcinr-logic/src/autonomic/packed_key_table.rs \
+  crates/bcinr-logic/src/patterns/deterministic_mpmc.rs \
+  crates/bcinr-logic/src/simd_dispatch.rs \
+  crates/bcinr-logic/src/prims/spsc_ring.rs \
+  crates/bcinr-logic/src/prims/simd_neon.rs | \
+  wc -l
+# Expected: 33
 ```
 
 ### Runtime Verification

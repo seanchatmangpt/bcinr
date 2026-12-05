@@ -34,6 +34,7 @@ pub mod models;
 pub mod network;
 pub mod parse;
 pub mod patterns;
+pub mod prims;
 pub mod reduce;
 pub mod scan;
 pub mod simd;
