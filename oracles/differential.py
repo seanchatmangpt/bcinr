@@ -11,6 +11,13 @@ implementations, not a tolerance to widen.
 """
 import json, os, subprocess, sys
 
+if sys.version_info < (3, 10):
+    sys.exit(
+        f"oracle unrunnable: Python >= 3.10 required for vendor/powl dataclasses(slots=True); "
+        f"running {sys.version_info.major}.{sys.version_info.minor} ({sys.executable}). "
+        f"Re-run with python3.10+ (e.g. /opt/homebrew/bin/python3.13)."
+    )
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
