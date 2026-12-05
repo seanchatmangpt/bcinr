@@ -11,7 +11,7 @@ S_coverage remediation surface; grounding-by-construction — every span is an
 exact code-surface ident). Functions are listed as bare identifiers; types
 (struct/enum/trait/const/use/str_key) as bare identifiers.
 
-Items listed: 579
+Items listed: 578
 
 ## crates/bcinr-logic/src/abstractions/bump_arena.rs
 
@@ -1561,7 +1561,7 @@ functions: `count_leading_eq_u8`, `exclusive_scan_u32x16`, `prefix_max_u32x16`, 
 
 ## crates/bcinr-logic/src/simd_dispatch.rs
 
-functions: `add_saturating_u8x16`, `and_u8x16`, `blend_u8x16`, `compare_eq_u8x16`, `horizontal_sum_u8x16`, `max_u8x16`, `min_u8x16`, `or_u8x16`, `pdep_u64`, `pext_u64`, `shuffle_u8x16_branchless`, `simd_dispatch_phd_gate`
+functions: `add_saturating_u8x16`, `and_u8x16`, `blend_u8x16`, `compare_eq_u8x16`, `horizontal_sum_u8x16`, `max_u8x16`, `min_u8x16`, `or_u8x16`, `pdep_u64`, `pext_u64`, `shuffle_u8x16_branchless`
 
 ## crates/bcinr-logic/src/swar_str.rs
 

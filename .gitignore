@@ -13,3 +13,7 @@ thesis.toc
 # Oracle sources: fetched on demand, licence-incompatible with this tree.
 oracles/vendor/
 .clap-noun-verb/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
