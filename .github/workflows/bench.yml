@@ -6,22 +6,21 @@ on:
 
 jobs:
   benchmark:
-    name: Run Criterion Benchmarks
+    name: Run Divan Benchmarks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@nightly
       - uses: Swatinem/rust-cache@v2
 
       - name: Run benchmarks
-        run: cargo bench -- --output-format bencher | tee benchmark_output.txt
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo bench -p bcinr-logic --bench logic_kernels_bench | tee benchmark_output.txt
 
-      - name: Store benchmark result
-        uses: benchmark-action/github-action-benchmark@v1
+      - name: Upload benchmark output
+        uses: actions/upload-artifact@v4
         with:
-          tool: 'cargo'
-          output-file-path: benchmark_output.txt
-          fail-on-alert: true
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          comment-on-alert: true
-          auto-push: true
+          name: benchmark-output
+          path: benchmark_output.txt
