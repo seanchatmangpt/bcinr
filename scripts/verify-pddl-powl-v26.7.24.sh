@@ -14,7 +14,7 @@ cargo test -p bcinr-powl --lib scheduler_v2
 cargo test -p bcinr-powl --test process_toolkit_chicago
 
 printf '\n==> POWL v2 receipt and replay\n'
-cargo test -p bcinr-powl-receipt --lib execution_v2
+cargo test -p bcinr-powl --lib receipt::execution_v2
 
 printf '\n==> PDDL parser and exact classical semantics\n'
 cargo test -p bcinr-pddl --features mfw-planner --test canonical_ipc

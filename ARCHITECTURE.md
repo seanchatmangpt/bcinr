@@ -18,10 +18,11 @@ Deep-dive technical details and performance charters are maintained in the `./do
 ## Domain Taxonomy
 The library is organized into specialized crate boundaries:
 - **`crates/bcinr-logic/`**: The core algorithmic calculus (Mask, Int, Fix, Network, Bitset, Scan, UTF-8, Parse, DFA, Reduce, Sketch, Abstractions, Algorithms, Autonomic, Patterns).
-- **`crates/bcinr-api/`**: Public facade and ergonomic wrappers for the logic layer.
-- **`bcinr/`**: Main crate re-exporting public API.
-- **`bcinr-core/`**: Core API facade.
-- **`bcinr-bench/`**: Criterion benchmarks.
+- **`crates/bcinr-pddl/`**: PDDL 3.1 parser, causal independence prover, and exact classical/grounding engine.
+- **`crates/bcinr-powl/`**: POWL 2.0 compiler, process toolkit, scheduler, and execution/planning receipts.
+- **`crates/bcinr-cmca/`**: CMCA allocator, observatory, stability profile, and multi-lens allocation.
+- **`crates/bcinr-guarded/`**: Guarded POWL v2 typestate and generated falsifier boundary.
+- **`crates/bcinr-mfw-ir/`**: MFW intermediate representation bridge.
 - **`tools/`**: Analysis and verification tools.
 
 ## Quality Gates & Tooling
