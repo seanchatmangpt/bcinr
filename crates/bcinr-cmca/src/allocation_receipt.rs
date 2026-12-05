@@ -33,13 +33,9 @@
 //! a caller passing the wrong snapshot, so that ordering remains a caller-discipline
 //! requirement, not a checked one). Anyone later holding just the receipt and the recorded
 //! inputs can call [`verify_allocation_receipt`] to independently recompute and cross-check
-//! the share against those inputs -- **not** a cryptographic tamper-evidence guarantee: the
-//! binding digest (`mix64`, below) is a 64-bit non-cryptographic splitmix64-style finalizer,
-//! the same kind of internal audit-trail checksum `certification::seal_certificate` uses,
-//! not a collision-resistant hash like `bcinr-powl`'s BLAKE3-backed `OcelCausalReceipt`. It
-//! is adequate to catch accidental/incidental input drift and to structure an audit trail,
-//! but a party who can freely choose both a receipt and its claimed inputs could construct a
-//! digest collision; treat this module as an audit aid, not a security boundary.
+//! the share against those inputs. The binding digest is a domain-separated BLAKE3-256
+//! (`blake3::Hasher::new_derive_key` with [`INPUTS_DIGEST_DOMAIN`]), a collision-resistant
+//! commitment to the states / parent forest / MWU weights.
 
 #![allow(clippy::needless_range_loop)] // mirrors allocate_in's own index-parallel arrays
 
@@ -64,7 +60,7 @@ pub struct AllocationBindings {
     pub measure: usize,
     pub lens_index: usize,
     pub lens_q: i32,
-    pub inputs_digest: u64,
+    pub inputs_digest: [u8; 32],
 }
 
 /// Refusal reasons for [`verify_allocation_receipt`] -- one variant per enumerated
@@ -82,6 +78,19 @@ pub enum AllocationRefusal {
     /// (`allocator/mod.rs`). Sealing or verifying over a cyclic `parent` is refused rather
     /// than silently computing a share from `ancestor_doubling_table`'s garbage topology.
     Cyclic,
+    /// A lens `q` lies outside the `allocate_in` admission band `[-2, 2]` (raw
+    /// `[-131072, 131072]`); the allocator refuses such lenses, so no receipt may attest a
+    /// share computed over them.
+    QOutsideAdmissionBand,
+}
+
+/// Raw Q16 bound `allocate_in` admits for every lens (`|q| <= 2.0`).
+const ADMITTED_Q_RAW: i32 = 131_072;
+
+fn lenses_admitted(lenses: &[LensSpec; Q]) -> bool {
+    lenses
+        .iter()
+        .all(|l| (-ADMITTED_Q_RAW..=ADMITTED_Q_RAW).contains(&l.q.val))
 }
 
 impl core::fmt::Display for AllocationRefusal {
@@ -120,61 +129,43 @@ impl AllocationReceipt {
     }
 }
 
-/// Golden-ratio increment γ = 2^64/φ, the splitmix64 seeding constant
-/// (Steele/Lea/Flood, FastSplittablePrng) -- `a ^ γ·b` decorrelates the two
-/// chained inputs before the fmix64 finalizer below.
-const MIX64_GAMMA: u64 = 0x9E37_79B9_7F4A_7C15;
-/// murmur3 `fmix64` finalizer multiplier k1 (Appleby, SMHasher): distributes
-/// high bits after the first `x >> 33` shift.
-const MIX64_FMUX_K1: u64 = 0xFF51_AFD7_ED55_8CCD;
-/// murmur3 `fmix64` finalizer multiplier k2 (Appleby, SMHasher): second-stage
-/// avalanche after the second `x >> 33` shift.
-const MIX64_FMUX_K2: u64 = 0xC4CE_B9FE_1A85_EC53;
+/// BLAKE3 `derive_key` context (domain tag) for the allocation-receipt inputs digest.
+/// Part of the replay identity: changing it changes every sealed [`AllocationReceipt`].
+pub const INPUTS_DIGEST_DOMAIN: &str = "bcinr-cmca 2026-12-02 allocation_receipt inputs_digest v1";
 
-#[inline(always)]
-fn mix64(a: u64, b: u64) -> u64 {
-    let mut x = a ^ b.wrapping_mul(MIX64_GAMMA);
-    x ^= x >> 33;
-    x = x.wrapping_mul(MIX64_FMUX_K1);
-    x ^= x >> 33;
-    x = x.wrapping_mul(MIX64_FMUX_K2);
-    x ^= x >> 33;
-    x
+/// Domain-separated BLAKE3-256 digest of the three input clusters that determine every
+/// candidate's share: the semantic states, the parent forest, and the (post-update) MWU
+/// weights. `domain` is the BLAKE3 `derive_key` context string; the same inputs under a
+/// different domain yield an unrelated digest.
+pub fn inputs_digest_in_domain(
+    domain: &str,
+    states: &[PackedSemanticState; N],
+    parent: &[i32; N],
+    weights: &[[NonNegativeFixed; 2 * Q]; N],
+) -> [u8; 32] {
+    let mut h = blake3::Hasher::new_derive_key(domain);
+    for state in states.iter() {
+        for factor in state.factors.iter() {
+            h.update(&factor.val.to_le_bytes());
+        }
+    }
+    for &p in parent.iter() {
+        h.update(&p.to_le_bytes());
+    }
+    for row in weights.iter() {
+        for w in row.iter() {
+            h.update(&w.val.to_le_bytes());
+        }
+    }
+    *h.finalize().as_bytes()
 }
 
-/// Digests the three input clusters that determine every candidate's share:
-/// the semantic states, the parent forest, and the (post-update) MWU weights.
-///
-/// This is a 64-bit non-cryptographic checksum (`mix64` chaining, splitmix64-style), not a
-/// cryptographic hash -- it is sized and intended as an internal audit-trail integrity check
-/// (catching accidental input drift between seal and verify), not as a collision-resistant
-/// commitment a distrusting third party could rely on against a deliberate forger.
 fn inputs_digest(
     states: &[PackedSemanticState; N],
     parent: &[i32; N],
     weights: &[[NonNegativeFixed; 2 * Q]; N],
-) -> u64 {
-    /// Arbitrary fixed chaining seed for the `mix64` fold. Any nonzero
-    /// constant works; this one is distinguished-pattern filler (0x1234...),
-    /// recorded here so nobody mistakes silence for derivation. Changing it
-    /// changes every `inputs_digest` and therefore every sealed
-    /// [`AllocationReceipt`] binding -- it is part of the replay identity.
-    const INPUTS_DIGEST_SEED: u64 = 0x1234_5678_9abc_def0;
-    let mut d = INPUTS_DIGEST_SEED;
-    for state in states.iter() {
-        for factor in state.factors.iter() {
-            d = mix64(d, factor.val as u64);
-        }
-    }
-    for &p in parent.iter() {
-        d = mix64(d, p as u32 as u64);
-    }
-    for row in weights.iter() {
-        for w in row.iter() {
-            d = mix64(d, w.val as u64);
-        }
-    }
-    d
+) -> [u8; 32] {
+    inputs_digest_in_domain(INPUTS_DIGEST_DOMAIN, states, parent, weights)
 }
 
 /// Recomputes the leaf/subtree-leaf topology from `parent`, mirroring
@@ -311,6 +302,9 @@ pub fn seal_allocation_receipt(
     if check_hierarchy_acyclic(parent).is_err() {
         return Err(AllocationRefusal::Cyclic);
     }
+    if !lenses_admitted(lenses) {
+        return Err(AllocationRefusal::QOutsideAdmissionBand);
+    }
 
     let share = recompute_share(
         candidate_id,
@@ -368,6 +362,9 @@ pub fn verify_allocation_receipt(
     }
     if check_hierarchy_acyclic(parent).is_err() {
         return Err(AllocationRefusal::Cyclic);
+    }
+    if !lenses_admitted(lenses) {
+        return Err(AllocationRefusal::QOutsideAdmissionBand);
     }
 
     if inputs_digest(states, parent, weights) != b.inputs_digest {
