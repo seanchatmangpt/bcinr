@@ -1,5 +1,3 @@
-#![allow(clippy::needless_range_loop)]
-
 use bcinr_cmca::projections::consequence_mass::case_studies::{
     LensSpec, PackedSemanticState, K, N, Q,
 };
@@ -59,19 +57,16 @@ pub fn allocate_f64(
 
     // 2. Identify subtree leaf relationships
     let mut is_descendant = [[false; N]; N];
-    #[allow(clippy::needless_range_loop)] // diagonal self-index into a 2-D array
-    for i in 0..N {
-        is_descendant[i][i] = true;
+    for (i, row) in is_descendant.iter_mut().enumerate() {
+        row[i] = true;
     }
     for _ in 0..N {
-        for j in 0..N {
-            let p = parent[j];
+        for (j, &p) in parent.iter().enumerate() {
             if p != -1 {
-                #[allow(clippy::needless_range_loop)]
-                // is_descendant[j][k] and is_descendant[p][k] share index k but are distinct rows
-                for k in 0..N {
-                    if is_descendant[j][k] {
-                        is_descendant[p as usize][k] = true;
+                let child_desc = is_descendant[j];
+                for (dst, &src) in is_descendant[p as usize].iter_mut().zip(child_desc.iter()) {
+                    if src {
+                        *dst = true;
                     }
                 }
             }
@@ -79,18 +74,18 @@ pub fn allocate_f64(
     }
 
     let mut is_subtree_leaf = [[false; N]; N];
-    for i in 0..N {
-        for k in 0..N {
-            is_subtree_leaf[i][k] = is_leaf[k] && is_descendant[i][k];
+    for (sub_row, desc_row) in is_subtree_leaf.iter_mut().zip(is_descendant.iter()) {
+        for (sub, (&leaf, &desc)) in sub_row.iter_mut().zip(is_leaf.iter().zip(desc_row.iter())) {
+            *sub = leaf && desc;
         }
     }
 
     // 3. Compute raw masses
     let mut raw_masses = [[0.0; N]; K];
-    for i in 0..N {
-        let m = compute_measures_f64(&states[i]);
-        for k in 0..K {
-            raw_masses[k][i] = m[k];
+    for (i, state) in states.iter().enumerate() {
+        let m = compute_measures_f64(state);
+        for (k, &val) in m.iter().enumerate() {
+            raw_masses[k][i] = val;
         }
     }
 
@@ -98,10 +93,9 @@ pub fn allocate_f64(
     let mut node_masses = raw_masses;
 
     // Clamp masses
-    #[allow(clippy::needless_range_loop)] // node_masses[k][i] indexed across two dimensions
-    for k in 0..K {
-        for i in 0..N {
-            node_masses[k][i] = node_masses[k][i].clamp(0.0001, 1000.0);
+    for row in &mut node_masses {
+        for mass in row.iter_mut() {
+            *mass = mass.clamp(0.0001, 1000.0);
         }
     }
 
@@ -131,31 +125,39 @@ pub fn allocate_f64(
     let switch_rejected = switch_wanted && !can_switch;
     let update_allowed = !switch_rejected;
 
-    for v in 0..N {
-        if !is_leaf[v] {
-            for q_idx in 0..Q {
-                let q_val = lenses[q_idx].q.to_bits() as f64 / 65536.0;
+    for (v, &leaf) in is_leaf.iter().enumerate() {
+        if !leaf {
+            for (q_idx, lens) in lenses.iter().enumerate() {
+                let q_val = lens.q.to_bits() as f64 / 65536.0;
 
                 // Compute kappa
                 let mut sum_meas_den = 0.0;
                 let mut sum_leaf_den = 0.0;
-                for i in 0..N {
-                    if parent[i] == v as i32 {
-                        sum_meas_den += node_masses[0][i].powf(q_val);
+                for ((&p, &is_sub), &m0) in parent
+                    .iter()
+                    .zip(is_subtree_leaf[v].iter())
+                    .zip(node_masses[0].iter())
+                {
+                    if p == v as i32 {
+                        sum_meas_den += m0.powf(q_val);
                     }
-                    if is_subtree_leaf[v][i] {
-                        sum_leaf_den += node_masses[0][i].powf(q_val);
+                    if is_sub {
+                        sum_leaf_den += m0.powf(q_val);
                     }
                 }
 
                 let mut kappa = 0.0;
-                for c in 0..N {
-                    if parent[c] == v as i32 {
-                        let s_meas = node_masses[0][c].powf(q_val) / sum_meas_den;
+                for ((&p, &m0_c), sub_leaf_c) in parent
+                    .iter()
+                    .zip(node_masses[0].iter())
+                    .zip(is_subtree_leaf.iter())
+                {
+                    if p == v as i32 {
+                        let s_meas = m0_c.powf(q_val) / sum_meas_den;
                         let mut l_q_c = 0.0;
-                        for x in 0..N {
-                            if is_subtree_leaf[c][x] {
-                                l_q_c += node_masses[0][x].powf(q_val);
+                        for (&is_sub, &m0_x) in sub_leaf_c.iter().zip(node_masses[0].iter()) {
+                            if is_sub {
+                                l_q_c += m0_x.powf(q_val);
                             }
                         }
                         let s_leaf = l_q_c / sum_leaf_den;
@@ -179,13 +181,11 @@ pub fn allocate_f64(
             }
 
             // Normalize weights
-            for q_idx in 0..Q {
-                let w_flat = weights[v][2 * q_idx];
-                let w_desc = weights[v][2 * q_idx + 1];
-                let sum = w_flat + w_desc;
+            for pair in weights[v].chunks_exact_mut(2) {
+                let sum = pair[0] + pair[1];
                 if sum > 0.0 {
-                    weights[v][2 * q_idx] /= sum;
-                    weights[v][2 * q_idx + 1] /= sum;
+                    pair[0] /= sum;
+                    pair[1] /= sum;
                 }
             }
         }
@@ -208,29 +208,33 @@ pub fn allocate_f64(
     // 6. Compute allocations Pi_{k, q}(x)
     let mut pi_kq = [[[0.0; N]; Q]; K];
 
-    for k in 0..K {
-        for q_idx in 0..Q {
-            let q_val = lenses[q_idx].q.to_bits() as f64 / 65536.0;
+    for (pi_k, masses_k) in pi_kq.iter_mut().zip(node_masses.iter()) {
+        for (q_idx, (pi_k_q, lens)) in pi_k.iter_mut().zip(lenses.iter()).enumerate() {
+            let q_val = lens.q.to_bits() as f64 / 65536.0;
 
             let mut root_sum = 0.0;
-            for i in 0..N {
-                if parent[i] == -1 {
-                    root_sum += node_masses[k][i].powf(q_val);
+            for (&p, &mass) in parent.iter().zip(masses_k.iter()) {
+                if p == -1 {
+                    root_sum += mass.powf(q_val);
                 }
             }
 
             let mut alloc_flow = [0.0; N];
-            for i in 0..N {
-                if parent[i] == -1 {
-                    alloc_flow[i] = node_masses[k][i].powf(q_val) / root_sum;
+            for ((flow, &p), &mass) in alloc_flow
+                .iter_mut()
+                .zip(parent.iter())
+                .zip(masses_k.iter())
+            {
+                if p == -1 {
+                    *flow = mass.powf(q_val) / root_sum;
                 }
             }
 
             let mut flat_alloc = [0.0; N];
 
             for _ in 0..N {
-                for v in 0..N {
-                    if !is_leaf[v] {
+                for (v, &leaf) in is_leaf.iter().enumerate() {
+                    if !leaf {
                         let w_flat = weights[v][2 * q_idx];
                         let w_desc = weights[v][2 * q_idx + 1];
                         let sum = w_flat + w_desc;
@@ -244,28 +248,34 @@ pub fn allocate_f64(
 
                         let mut child_sum = 0.0;
                         let mut leaf_sum = 0.0;
-                        for c in 0..N {
-                            if parent[c] == v as i32 {
-                                child_sum += node_masses[k][c].powf(q_val);
+                        for (&p, &mass) in parent.iter().zip(masses_k.iter()) {
+                            if p == v as i32 {
+                                child_sum += mass.powf(q_val);
                             }
                         }
-                        for x in 0..N {
-                            if is_subtree_leaf[v][x] {
-                                leaf_sum += node_masses[k][x].powf(q_val);
-                            }
-                        }
-
-                        for x in 0..N {
-                            if is_subtree_leaf[v][x] {
-                                flat_alloc[x] +=
-                                    flat_part * (node_masses[k][x].powf(q_val) / leaf_sum);
+                        for (&is_sub, &mass) in is_subtree_leaf[v].iter().zip(masses_k.iter()) {
+                            if is_sub {
+                                leaf_sum += mass.powf(q_val);
                             }
                         }
 
-                        for c in 0..N {
-                            if parent[c] == v as i32 {
-                                alloc_flow[c] +=
-                                    desc_part * (node_masses[k][c].powf(q_val) / child_sum);
+                        for ((flat, &is_sub), &mass) in flat_alloc
+                            .iter_mut()
+                            .zip(is_subtree_leaf[v].iter())
+                            .zip(masses_k.iter())
+                        {
+                            if is_sub {
+                                *flat += flat_part * (mass.powf(q_val) / leaf_sum);
+                            }
+                        }
+
+                        for ((flow, &p), &mass) in alloc_flow
+                            .iter_mut()
+                            .zip(parent.iter())
+                            .zip(masses_k.iter())
+                        {
+                            if p == v as i32 {
+                                *flow += desc_part * (mass.powf(q_val) / child_sum);
                             }
                         }
 
@@ -274,58 +284,60 @@ pub fn allocate_f64(
                 }
             }
 
-            for x in 0..N {
-                pi_kq[k][q_idx][x] = flat_alloc[x] + alloc_flow[x];
+            for ((dst, &flat), &flow) in pi_k_q
+                .iter_mut()
+                .zip(flat_alloc.iter())
+                .zip(alloc_flow.iter())
+            {
+                *dst = flat + flow;
             }
         }
     }
 
     // 7. Combine allocations
     let mut pi_combined = [0.0; N];
-    for k in 0..K {
-        for q_idx in 0..Q {
-            let lam = lambda[k][q_idx];
-            for x in 0..N {
-                pi_combined[x] += lam * pi_kq[k][q_idx][x];
+    for (lam_row, pi_k) in lambda.iter().zip(pi_kq.iter()) {
+        for (&lam, pi_k_q) in lam_row.iter().zip(pi_k.iter()) {
+            for (dst, &val) in pi_combined.iter_mut().zip(pi_k_q.iter()) {
+                *dst += lam * val;
             }
         }
     }
 
     // 8. Apply resource prices post-escort
     let mut priced_val = [0.0; N];
-    for x in 0..N {
-        let mu_clamped = mu[x].clamp(0.0, 100.0);
-        let dot_prod = mu_clamped * costs[x];
-        priced_val[x] = pi_combined[x] * (-dot_prod).exp();
+    for ((priced, &pi_c), (&mu_x, &cost_x)) in priced_val
+        .iter_mut()
+        .zip(pi_combined.iter())
+        .zip(mu.iter().zip(costs.iter()))
+    {
+        let mu_clamped = mu_x.clamp(0.0, 100.0);
+        let dot_prod = mu_clamped * cost_x;
+        *priced = pi_c * (-dot_prod).exp();
     }
 
     let mut priced_sum = 0.0;
-    for i in 0..N {
-        if is_leaf[i] {
-            priced_sum += priced_val[i];
+    for (&leaf, &priced) in is_leaf.iter().zip(priced_val.iter()) {
+        if leaf {
+            priced_sum += priced;
         }
     }
 
     let mut pi_mu = [0.0; N];
-    for x in 0..N {
+    for (dst, &priced) in pi_mu.iter_mut().zip(priced_val.iter()) {
         if priced_sum > 0.0 {
-            pi_mu[x] = priced_val[x] / priced_sum;
+            *dst = priced / priced_sum;
         }
     }
 
     // 9. Apply unpriced global floor
-    let mut num_leaves = 0;
-    for &leaf in is_leaf.iter() {
-        if leaf {
-            num_leaves += 1;
-        }
-    }
+    let num_leaves = is_leaf.iter().filter(|&&leaf| leaf).count();
     let u_sharp = 1.0 / num_leaves as f64;
 
     let mut pi_res = [0.0; N];
-    for i in 0..N {
-        if is_leaf[i] {
-            pi_res[i] = eta * u_sharp + (1.0 - eta) * pi_mu[i];
+    for ((dst, &leaf), &mu_val) in pi_res.iter_mut().zip(is_leaf.iter()).zip(pi_mu.iter()) {
+        if leaf {
+            *dst = eta * u_sharp + (1.0 - eta) * mu_val;
         }
     }
 

@@ -56,6 +56,32 @@ fn make_artifact(
     }
 }
 
+#[cfg(not(any(
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5",
+    feature = "mutant_6",
+    feature = "mutant_7",
+    feature = "mutant_8",
+    feature = "mutant_9",
+    feature = "mutant_10",
+    feature = "mutant_11"
+)))]
+struct CalibrationProbe {
+    kappa_hat: NonNegativeFixed,
+    kappa_under: NonNegativeFixed,
+    epsilon_on: NonNegativeFixed,
+    gamma_min_plus_hat: NonNegativeFixed,
+    gamma_min_plus_under: NonNegativeFixed,
+    epsilon_gram: NonNegativeFixed,
+    d_js: NonNegativeFixed,
+    epsilon_drift: NonNegativeFixed,
+    s_meas: NonNegativeFixed,
+    s_leaf: NonNegativeFixed,
+}
+
 // M01: Ignore numeric error in underline kappa. Use kappa_hat instead of kappa_under.
 #[cfg(not(any(
     feature = "mutant_1",
@@ -70,32 +96,20 @@ fn make_artifact(
     feature = "mutant_10",
     feature = "mutant_11"
 )))]
-#[allow(clippy::too_many_arguments)]
-fn evaluate_m01(
-    kappa_hat: NonNegativeFixed,
-    _kappa_under: NonNegativeFixed,
-    epsilon_on: NonNegativeFixed,
-    _gamma_min_plus_hat: NonNegativeFixed,
-    gamma_min_plus_under: NonNegativeFixed,
-    epsilon_gram: NonNegativeFixed,
-    d_js: NonNegativeFixed,
-    epsilon_drift: NonNegativeFixed,
-    s_meas: NonNegativeFixed,
-    s_leaf: NonNegativeFixed,
-) -> Result<CertificateReceipt, ObservatoryFlag> {
+fn evaluate_m01(probe: &CalibrationProbe) -> Result<CertificateReceipt, ObservatoryFlag> {
     let artifact = make_artifact(
-        kappa_hat,
-        kappa_hat, /* MUTANT! */
-        gamma_min_plus_under,
-        d_js,
+        probe.kappa_hat,
+        probe.kappa_hat, /* MUTANT! */
+        probe.gamma_min_plus_under,
+        probe.d_js,
     );
     bcinr_cmca::observatory::evaluate_calibration(
         &artifact,
-        epsilon_on,
-        epsilon_gram,
-        epsilon_drift,
-        s_meas,
-        s_leaf,
+        probe.epsilon_on,
+        probe.epsilon_gram,
+        probe.epsilon_drift,
+        probe.s_meas,
+        probe.s_leaf,
     )
 }
 
@@ -114,18 +128,18 @@ fn evaluate_m01(
 )))]
 #[test]
 fn kill_m01_ignore_numeric_error() {
-    let result = evaluate_m01(
-        NonNegativeFixed::from_bits(66000), // kappa_hat > epsilon_on
-        NonNegativeFixed::from_bits(65000), // kappa_under < epsilon_on
-        NonNegativeFixed::from_bits(65536), // epsilon_on = 1.0
-        NonNegativeFixed::from_bits(65536),
-        NonNegativeFixed::from_bits(65536),
-        NonNegativeFixed::from_bits(65536),
-        NonNegativeFixed::ZERO,
-        NonNegativeFixed::ONE,
-        NonNegativeFixed::ONE,
-        NonNegativeFixed::from_bits(32768),
-    );
+    let result = evaluate_m01(&CalibrationProbe {
+        kappa_hat: NonNegativeFixed::from_bits(66000), // kappa_hat > epsilon_on
+        kappa_under: NonNegativeFixed::from_bits(65000), // kappa_under < epsilon_on
+        epsilon_on: NonNegativeFixed::from_bits(65536), // epsilon_on = 1.0
+        gamma_min_plus_hat: NonNegativeFixed::from_bits(65536),
+        gamma_min_plus_under: NonNegativeFixed::from_bits(65536),
+        epsilon_gram: NonNegativeFixed::from_bits(65536),
+        d_js: NonNegativeFixed::ZERO,
+        epsilon_drift: NonNegativeFixed::ONE,
+        s_meas: NonNegativeFixed::ONE,
+        s_leaf: NonNegativeFixed::from_bits(32768),
+    });
     assert_ne!(result, Err(ObservatoryFlag::NumericallyUncertain));
 }
 
@@ -143,32 +157,20 @@ fn kill_m01_ignore_numeric_error() {
     feature = "mutant_10",
     feature = "mutant_11"
 )))]
-#[allow(clippy::too_many_arguments)]
-fn evaluate_m03(
-    kappa_hat: NonNegativeFixed,
-    kappa_under: NonNegativeFixed,
-    epsilon_on: NonNegativeFixed,
-    gamma_min_plus_hat: NonNegativeFixed,
-    _gamma_min_plus_under: NonNegativeFixed,
-    epsilon_gram: NonNegativeFixed,
-    d_js: NonNegativeFixed,
-    epsilon_drift: NonNegativeFixed,
-    s_meas: NonNegativeFixed,
-    s_leaf: NonNegativeFixed,
-) -> Result<CertificateReceipt, ObservatoryFlag> {
+fn evaluate_m03(probe: &CalibrationProbe) -> Result<CertificateReceipt, ObservatoryFlag> {
     let artifact = make_artifact(
-        kappa_hat,
-        kappa_under,
-        gamma_min_plus_hat, /* MUTANT! */
-        d_js,
+        probe.kappa_hat,
+        probe.kappa_under,
+        probe.gamma_min_plus_hat, /* MUTANT! */
+        probe.d_js,
     );
     bcinr_cmca::observatory::evaluate_calibration(
         &artifact,
-        epsilon_on,
-        epsilon_gram,
-        epsilon_drift,
-        s_meas,
-        s_leaf,
+        probe.epsilon_on,
+        probe.epsilon_gram,
+        probe.epsilon_drift,
+        probe.s_meas,
+        probe.s_leaf,
     )
 }
 
@@ -187,18 +189,18 @@ fn evaluate_m03(
 )))]
 #[test]
 fn kill_m03_point_estimate_gram_gate() {
-    let result = evaluate_m03(
-        NonNegativeFixed::from_bits(131072),
-        NonNegativeFixed::from_bits(131072),
-        NonNegativeFixed::from_bits(65536),
-        NonNegativeFixed::from_bits(131072), // gamma_hat > epsilon_gram
-        NonNegativeFixed::from_bits(32768),  // gamma_under < epsilon_gram
-        NonNegativeFixed::from_bits(65536),
-        NonNegativeFixed::ZERO,
-        NonNegativeFixed::ONE,
-        NonNegativeFixed::ONE,
-        NonNegativeFixed::from_bits(32768),
-    );
+    let result = evaluate_m03(&CalibrationProbe {
+        kappa_hat: NonNegativeFixed::from_bits(131072),
+        kappa_under: NonNegativeFixed::from_bits(131072),
+        epsilon_on: NonNegativeFixed::from_bits(65536),
+        gamma_min_plus_hat: NonNegativeFixed::from_bits(131072), // gamma_hat > epsilon_gram
+        gamma_min_plus_under: NonNegativeFixed::from_bits(32768), // gamma_under < epsilon_gram
+        epsilon_gram: NonNegativeFixed::from_bits(65536),
+        d_js: NonNegativeFixed::ZERO,
+        epsilon_drift: NonNegativeFixed::ONE,
+        s_meas: NonNegativeFixed::ONE,
+        s_leaf: NonNegativeFixed::from_bits(32768),
+    });
     assert_ne!(result, Err(ObservatoryFlag::GramDegenerate));
 }
 
@@ -216,32 +218,20 @@ fn kill_m03_point_estimate_gram_gate() {
     feature = "mutant_10",
     feature = "mutant_11"
 )))]
-#[allow(clippy::too_many_arguments)]
-fn evaluate_m05(
-    kappa_hat: NonNegativeFixed,
-    kappa_under: NonNegativeFixed,
-    epsilon_on: NonNegativeFixed,
-    _gamma_min_plus_hat: NonNegativeFixed,
-    gamma_min_plus_under: NonNegativeFixed,
-    epsilon_gram: NonNegativeFixed,
-    _d_js: NonNegativeFixed,
-    epsilon_drift: NonNegativeFixed,
-    s_meas: NonNegativeFixed,
-    s_leaf: NonNegativeFixed,
-) -> Result<CertificateReceipt, ObservatoryFlag> {
+fn evaluate_m05(probe: &CalibrationProbe) -> Result<CertificateReceipt, ObservatoryFlag> {
     let artifact = make_artifact(
-        kappa_hat,
-        kappa_under,
-        gamma_min_plus_under,
+        probe.kappa_hat,
+        probe.kappa_under,
+        probe.gamma_min_plus_under,
         NonNegativeFixed::ZERO, /* MUTANT! Ignores drift */
     );
     bcinr_cmca::observatory::evaluate_calibration(
         &artifact,
-        epsilon_on,
-        epsilon_gram,
-        epsilon_drift,
-        s_meas,
-        s_leaf,
+        probe.epsilon_on,
+        probe.epsilon_gram,
+        probe.epsilon_drift,
+        probe.s_meas,
+        probe.s_leaf,
     )
 }
 
@@ -260,18 +250,18 @@ fn evaluate_m05(
 )))]
 #[test]
 fn kill_m05_ignore_drift() {
-    let result = evaluate_m05(
-        NonNegativeFixed::from_bits(131072),
-        NonNegativeFixed::from_bits(131072),
-        NonNegativeFixed::from_bits(65536),
-        NonNegativeFixed::from_bits(131072),
-        NonNegativeFixed::from_bits(131072),
-        NonNegativeFixed::from_bits(65536),
-        NonNegativeFixed::from_bits(131072), // d_js > epsilon_drift
-        NonNegativeFixed::from_bits(65536),
-        NonNegativeFixed::ONE,
-        NonNegativeFixed::from_bits(32768),
-    );
+    let result = evaluate_m05(&CalibrationProbe {
+        kappa_hat: NonNegativeFixed::from_bits(131072),
+        kappa_under: NonNegativeFixed::from_bits(131072),
+        epsilon_on: NonNegativeFixed::from_bits(65536),
+        gamma_min_plus_hat: NonNegativeFixed::from_bits(131072),
+        gamma_min_plus_under: NonNegativeFixed::from_bits(131072),
+        epsilon_gram: NonNegativeFixed::from_bits(65536),
+        d_js: NonNegativeFixed::from_bits(131072), // d_js > epsilon_drift
+        epsilon_drift: NonNegativeFixed::from_bits(65536),
+        s_meas: NonNegativeFixed::ONE,
+        s_leaf: NonNegativeFixed::from_bits(32768),
+    });
     assert_ne!(result, Err(ObservatoryFlag::Drifting));
 }
 
@@ -289,32 +279,20 @@ fn kill_m05_ignore_drift() {
     feature = "mutant_10",
     feature = "mutant_11"
 )))]
-#[allow(clippy::too_many_arguments)]
-fn evaluate_m07(
-    kappa_hat: NonNegativeFixed,
-    kappa_under: NonNegativeFixed,
-    epsilon_on: NonNegativeFixed,
-    _gamma_min_plus_hat: NonNegativeFixed,
-    _gamma_min_plus_under: NonNegativeFixed,
-    epsilon_gram: NonNegativeFixed,
-    d_js: NonNegativeFixed,
-    epsilon_drift: NonNegativeFixed,
-    s_meas: NonNegativeFixed,
-    s_leaf: NonNegativeFixed,
-) -> Result<CertificateReceipt, ObservatoryFlag> {
+fn evaluate_m07(probe: &CalibrationProbe) -> Result<CertificateReceipt, ObservatoryFlag> {
     let artifact = make_artifact(
-        kappa_hat,
-        kappa_under,
+        probe.kappa_hat,
+        probe.kappa_under,
         NonNegativeFixed::from_bits(1310720), /* MUTANT! Forcing gamma_under to be large */
-        d_js,
+        probe.d_js,
     );
     bcinr_cmca::observatory::evaluate_calibration(
         &artifact,
-        epsilon_on,
-        epsilon_gram,
-        epsilon_drift,
-        s_meas,
-        s_leaf,
+        probe.epsilon_on,
+        probe.epsilon_gram,
+        probe.epsilon_drift,
+        probe.s_meas,
+        probe.s_leaf,
     )
 }
 
@@ -333,18 +311,18 @@ fn evaluate_m07(
 )))]
 #[test]
 fn kill_m07_ignore_gram() {
-    let result = evaluate_m07(
-        NonNegativeFixed::from_bits(131072),
-        NonNegativeFixed::from_bits(131072),
-        NonNegativeFixed::from_bits(65536),
-        NonNegativeFixed::from_bits(32768),
-        NonNegativeFixed::from_bits(32768), // Both gamma < epsilon_gram
-        NonNegativeFixed::from_bits(65536),
-        NonNegativeFixed::ZERO,
-        NonNegativeFixed::ONE,
-        NonNegativeFixed::ONE,
-        NonNegativeFixed::from_bits(32768),
-    );
+    let result = evaluate_m07(&CalibrationProbe {
+        kappa_hat: NonNegativeFixed::from_bits(131072),
+        kappa_under: NonNegativeFixed::from_bits(131072),
+        epsilon_on: NonNegativeFixed::from_bits(65536),
+        gamma_min_plus_hat: NonNegativeFixed::from_bits(32768),
+        gamma_min_plus_under: NonNegativeFixed::from_bits(32768), // Both gamma < epsilon_gram
+        epsilon_gram: NonNegativeFixed::from_bits(65536),
+        d_js: NonNegativeFixed::ZERO,
+        epsilon_drift: NonNegativeFixed::ONE,
+        s_meas: NonNegativeFixed::ONE,
+        s_leaf: NonNegativeFixed::from_bits(32768),
+    });
     assert_ne!(result, Err(ObservatoryFlag::GramDegenerate));
 }
 
