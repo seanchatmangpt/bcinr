@@ -1,12 +1,36 @@
 // Exercises the CMCA-102/CMCA-114 authority chain on purpose: the deprecation marks
 // it as unverified for production use, not as unavailable to tests.
 #![allow(deprecated)]
-#![allow(dead_code)]
 
-use bcinr_cmca::allocator::CertificateReceipt;
 use bcinr_cmca::fixed::NonNegativeFixed;
+#[cfg(not(any(
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5",
+    feature = "mutant_6",
+    feature = "mutant_7",
+    feature = "mutant_8",
+    feature = "mutant_9",
+    feature = "mutant_10",
+    feature = "mutant_11"
+)))]
 use bcinr_cmca::observatory::{MeasurementArtifact, ModeDelta, ObservatoryFlag, SupportStanding};
 
+#[cfg(not(any(
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5",
+    feature = "mutant_6",
+    feature = "mutant_7",
+    feature = "mutant_8",
+    feature = "mutant_9",
+    feature = "mutant_10",
+    feature = "mutant_11"
+)))]
 fn make_artifact(
     kappa_hat: NonNegativeFixed,
     kappa_under: NonNegativeFixed,
@@ -33,8 +57,21 @@ fn make_artifact(
 }
 
 // M01: Ignore numeric error in underline kappa. Use kappa_hat instead of kappa_under.
+#[cfg(not(any(
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5",
+    feature = "mutant_6",
+    feature = "mutant_7",
+    feature = "mutant_8",
+    feature = "mutant_9",
+    feature = "mutant_10",
+    feature = "mutant_11"
+)))]
 #[allow(clippy::too_many_arguments)]
-pub fn evaluate_m01(
+fn evaluate_m01(
     kappa_hat: NonNegativeFixed,
     _kappa_under: NonNegativeFixed,
     epsilon_on: NonNegativeFixed,
@@ -62,11 +99,21 @@ pub fn evaluate_m01(
     )
 }
 
+#[cfg(not(any(
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5",
+    feature = "mutant_6",
+    feature = "mutant_7",
+    feature = "mutant_8",
+    feature = "mutant_9",
+    feature = "mutant_10",
+    feature = "mutant_11"
+)))]
 #[test]
 fn kill_m01_ignore_numeric_error() {
-    if !require_production_semantics("kill_m01_ignore_numeric_error") {
-        return;
-    }
     let result = evaluate_m01(
         NonNegativeFixed::from_bits(66000), // kappa_hat > epsilon_on
         NonNegativeFixed::from_bits(65000), // kappa_under < epsilon_on
@@ -83,8 +130,21 @@ fn kill_m01_ignore_numeric_error() {
 }
 
 // M03: Use point-estimate Gram gate without subtracting epsilon_gram.
+#[cfg(not(any(
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5",
+    feature = "mutant_6",
+    feature = "mutant_7",
+    feature = "mutant_8",
+    feature = "mutant_9",
+    feature = "mutant_10",
+    feature = "mutant_11"
+)))]
 #[allow(clippy::too_many_arguments)]
-pub fn evaluate_m03(
+fn evaluate_m03(
     kappa_hat: NonNegativeFixed,
     kappa_under: NonNegativeFixed,
     epsilon_on: NonNegativeFixed,
@@ -112,11 +172,21 @@ pub fn evaluate_m03(
     )
 }
 
+#[cfg(not(any(
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5",
+    feature = "mutant_6",
+    feature = "mutant_7",
+    feature = "mutant_8",
+    feature = "mutant_9",
+    feature = "mutant_10",
+    feature = "mutant_11"
+)))]
 #[test]
 fn kill_m03_point_estimate_gram_gate() {
-    if !require_production_semantics("kill_m03_point_estimate_gram_gate") {
-        return;
-    }
     let result = evaluate_m03(
         NonNegativeFixed::from_bits(131072),
         NonNegativeFixed::from_bits(131072),
@@ -133,8 +203,21 @@ fn kill_m03_point_estimate_gram_gate() {
 }
 
 // M05: Ignore drift.
+#[cfg(not(any(
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5",
+    feature = "mutant_6",
+    feature = "mutant_7",
+    feature = "mutant_8",
+    feature = "mutant_9",
+    feature = "mutant_10",
+    feature = "mutant_11"
+)))]
 #[allow(clippy::too_many_arguments)]
-pub fn evaluate_m05(
+fn evaluate_m05(
     kappa_hat: NonNegativeFixed,
     kappa_under: NonNegativeFixed,
     epsilon_on: NonNegativeFixed,
@@ -162,11 +245,21 @@ pub fn evaluate_m05(
     )
 }
 
+#[cfg(not(any(
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5",
+    feature = "mutant_6",
+    feature = "mutant_7",
+    feature = "mutant_8",
+    feature = "mutant_9",
+    feature = "mutant_10",
+    feature = "mutant_11"
+)))]
 #[test]
 fn kill_m05_ignore_drift() {
-    if !require_production_semantics("kill_m05_ignore_drift") {
-        return;
-    }
     let result = evaluate_m05(
         NonNegativeFixed::from_bits(131072),
         NonNegativeFixed::from_bits(131072),
@@ -183,8 +276,21 @@ fn kill_m05_ignore_drift() {
 }
 
 // M07: Activate learner based on kappa only, ignoring Gram distinguishability.
+#[cfg(not(any(
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5",
+    feature = "mutant_6",
+    feature = "mutant_7",
+    feature = "mutant_8",
+    feature = "mutant_9",
+    feature = "mutant_10",
+    feature = "mutant_11"
+)))]
 #[allow(clippy::too_many_arguments)]
-pub fn evaluate_m07(
+fn evaluate_m07(
     kappa_hat: NonNegativeFixed,
     kappa_under: NonNegativeFixed,
     epsilon_on: NonNegativeFixed,
@@ -212,11 +318,21 @@ pub fn evaluate_m07(
     )
 }
 
+#[cfg(not(any(
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5",
+    feature = "mutant_6",
+    feature = "mutant_7",
+    feature = "mutant_8",
+    feature = "mutant_9",
+    feature = "mutant_10",
+    feature = "mutant_11"
+)))]
 #[test]
 fn kill_m07_ignore_gram() {
-    if !require_production_semantics("kill_m07_ignore_gram") {
-        return;
-    }
     let result = evaluate_m07(
         NonNegativeFixed::from_bits(131072),
         NonNegativeFixed::from_bits(131072),
@@ -232,15 +348,75 @@ fn kill_m07_ignore_gram() {
     assert_ne!(result, Err(ObservatoryFlag::GramDegenerate));
 }
 
+use bcinr_cmca::allocator::{allocate, StabilityRefusal};
+#[cfg(any(
+    not(any(
+        feature = "mutant_1",
+        feature = "mutant_2",
+        feature = "mutant_3",
+        feature = "mutant_4",
+        feature = "mutant_5",
+        feature = "mutant_6",
+        feature = "mutant_7",
+        feature = "mutant_8",
+        feature = "mutant_9",
+        feature = "mutant_10",
+        feature = "mutant_11"
+    )),
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4"
+))]
 use bcinr_cmca::allocator::{
-    allocate, AdaptiveUpdate, AdmittedControlState, CertifiedLearning, EnvelopeReceipt,
-    OutcomeReceipt, StabilityRefusal,
+    AdaptiveUpdate, AdmittedControlState, CertificateReceipt, CertifiedLearning, EnvelopeReceipt,
+    OutcomeReceipt,
 };
+#[cfg(any(
+    not(any(
+        feature = "mutant_1",
+        feature = "mutant_2",
+        feature = "mutant_3",
+        feature = "mutant_4",
+        feature = "mutant_5",
+        feature = "mutant_6",
+        feature = "mutant_7",
+        feature = "mutant_8",
+        feature = "mutant_9",
+        feature = "mutant_10",
+        feature = "mutant_11"
+    )),
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5"
+))]
+use bcinr_cmca::projections::consequence_mass::case_studies::ETA;
 use bcinr_cmca::projections::consequence_mass::case_studies::{
-    ETA, LAMBDA, LENS_REGISTRY, N, OBJECT_REGISTRY, Q,
+    LAMBDA, LENS_REGISTRY, N, OBJECT_REGISTRY, Q,
 };
 use bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST;
 
+#[cfg(any(
+    not(any(
+        feature = "mutant_1",
+        feature = "mutant_2",
+        feature = "mutant_3",
+        feature = "mutant_4",
+        feature = "mutant_5",
+        feature = "mutant_6",
+        feature = "mutant_7",
+        feature = "mutant_8",
+        feature = "mutant_9",
+        feature = "mutant_10",
+        feature = "mutant_11"
+    )),
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4"
+))]
 fn get_proof() -> Option<AdaptiveUpdate<CertifiedLearning>> {
     AdaptiveUpdate::admit_adaptive_update(
         AdmittedControlState::admit_control_state(0),
@@ -253,6 +429,24 @@ fn get_proof() -> Option<AdaptiveUpdate<CertifiedLearning>> {
     )
 }
 
+#[cfg(any(
+    not(any(
+        feature = "mutant_1",
+        feature = "mutant_2",
+        feature = "mutant_3",
+        feature = "mutant_4",
+        feature = "mutant_5",
+        feature = "mutant_6",
+        feature = "mutant_7",
+        feature = "mutant_8",
+        feature = "mutant_9",
+        feature = "mutant_10",
+        feature = "mutant_11"
+    )),
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_4"
+))]
 fn run_alloc_baseline() -> [NonNegativeFixed; N] {
     let mut weights = [[NonNegativeFixed::ONE; 2 * Q]; N];
     let payoffs = [[NonNegativeFixed::ZERO; 2 * Q]; N];
@@ -284,6 +478,22 @@ fn run_alloc_baseline() -> [NonNegativeFixed; N] {
     .unwrap()
 }
 
+#[cfg(any(
+    not(any(
+        feature = "mutant_1",
+        feature = "mutant_2",
+        feature = "mutant_3",
+        feature = "mutant_4",
+        feature = "mutant_5",
+        feature = "mutant_6",
+        feature = "mutant_7",
+        feature = "mutant_8",
+        feature = "mutant_9",
+        feature = "mutant_10",
+        feature = "mutant_11"
+    )),
+    feature = "mutant_3"
+))]
 fn run_alloc_tree() -> [NonNegativeFixed; N] {
     let mut weights = [[NonNegativeFixed::ONE; 2 * Q]; N];
     let payoffs = [[NonNegativeFixed::ZERO; 2 * Q]; N];
@@ -319,6 +529,22 @@ fn run_alloc_tree() -> [NonNegativeFixed; N] {
     .unwrap()
 }
 
+#[cfg(any(
+    not(any(
+        feature = "mutant_1",
+        feature = "mutant_2",
+        feature = "mutant_3",
+        feature = "mutant_4",
+        feature = "mutant_5",
+        feature = "mutant_6",
+        feature = "mutant_7",
+        feature = "mutant_8",
+        feature = "mutant_9",
+        feature = "mutant_10",
+        feature = "mutant_11"
+    )),
+    feature = "mutant_5"
+))]
 fn run_alloc_mu_cost() -> Result<[NonNegativeFixed; N], StabilityRefusal> {
     let mut weights = [[NonNegativeFixed::ONE; 2 * Q]; N];
     let payoffs = [[NonNegativeFixed::ZERO; 2 * Q]; N];
@@ -452,9 +678,56 @@ fn eta_err_alone_reports_its_own_dedicated_reason() {
     );
 }
 
+#[cfg(any(
+    not(any(
+        feature = "mutant_1",
+        feature = "mutant_2",
+        feature = "mutant_3",
+        feature = "mutant_4",
+        feature = "mutant_5",
+        feature = "mutant_6",
+        feature = "mutant_7",
+        feature = "mutant_8",
+        feature = "mutant_9",
+        feature = "mutant_10",
+        feature = "mutant_11"
+    )),
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_4"
+))]
 const CORRECT_BASELINE: [u32; N] = [8349, 7741, 6684, 6684, 6684, 6684, 7973, 14733];
+#[cfg(any(
+    not(any(
+        feature = "mutant_1",
+        feature = "mutant_2",
+        feature = "mutant_3",
+        feature = "mutant_4",
+        feature = "mutant_5",
+        feature = "mutant_6",
+        feature = "mutant_7",
+        feature = "mutant_8",
+        feature = "mutant_9",
+        feature = "mutant_10",
+        feature = "mutant_11"
+    )),
+    feature = "mutant_3"
+))]
 const CORRECT_TREE: [u32; N] = [0, 9391, 6623, 8066, 8066, 8066, 9275, 16043];
 
+#[cfg(any(
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5",
+    feature = "mutant_6",
+    feature = "mutant_7",
+    feature = "mutant_8",
+    feature = "mutant_9",
+    feature = "mutant_10",
+    feature = "mutant_11"
+))]
 const ACTIVE_MUTANT_COUNT: u8 = cfg!(feature = "mutant_1") as u8
     + cfg!(feature = "mutant_2") as u8
     + cfg!(feature = "mutant_3") as u8
@@ -467,34 +740,30 @@ const ACTIVE_MUTANT_COUNT: u8 = cfg!(feature = "mutant_1") as u8
     + cfg!(feature = "mutant_10") as u8
     + cfg!(feature = "mutant_11") as u8;
 
-fn require_isolated_mutant(mutant: &str) -> bool {
-    if ACTIVE_MUTANT_COUNT == 1 {
-        true
-    } else {
-        eprintln!(
-            "BCINR_TYPED_SKIP[cmca-mutant-composition]: {mutant} requires exactly one active mutant feature; observed {ACTIVE_MUTANT_COUNT}"
-        );
-        false
-    }
-}
-
-fn require_production_semantics(test: &str) -> bool {
-    if ACTIVE_MUTANT_COUNT == 0 {
-        true
-    } else {
-        eprintln!(
-            "BCINR_TYPED_SKIP[cmca-mutant-composition]: {test} is a handcrafted wrapper rail and requires zero crate-level mutant features; observed {ACTIVE_MUTANT_COUNT}"
-        );
-        false
-    }
+#[cfg(any(
+    feature = "mutant_1",
+    feature = "mutant_2",
+    feature = "mutant_3",
+    feature = "mutant_4",
+    feature = "mutant_5",
+    feature = "mutant_6",
+    feature = "mutant_7",
+    feature = "mutant_8",
+    feature = "mutant_9",
+    feature = "mutant_10",
+    feature = "mutant_11"
+))]
+fn assert_isolated_mutant(mutant: &str) {
+    assert_eq!(
+        ACTIVE_MUTANT_COUNT, 1,
+        "{mutant} requires exactly one active mutant feature; observed {ACTIVE_MUTANT_COUNT}"
+    );
 }
 
 #[cfg(feature = "mutant_1")]
 #[test]
 fn kill_mutant_1_single_measure_collapse() {
-    if !require_isolated_mutant("mutant_1") {
-        return;
-    }
+    assert_isolated_mutant("mutant_1");
     let result_mutant = run_alloc_baseline().map(|x| x.val);
     assert_ne!(
         result_mutant, CORRECT_BASELINE,
@@ -505,9 +774,7 @@ fn kill_mutant_1_single_measure_collapse() {
 #[cfg(feature = "mutant_2")]
 #[test]
 fn kill_mutant_2_q_sign_inversion() {
-    if !require_isolated_mutant("mutant_2") {
-        return;
-    }
+    assert_isolated_mutant("mutant_2");
     let result_mutant = run_alloc_baseline().map(|x| x.val);
     assert_ne!(
         result_mutant, CORRECT_BASELINE,
@@ -518,9 +785,7 @@ fn kill_mutant_2_q_sign_inversion() {
 #[cfg(feature = "mutant_3")]
 #[test]
 fn kill_mutant_3_broken_normalization() {
-    if !require_isolated_mutant("mutant_3") {
-        return;
-    }
+    assert_isolated_mutant("mutant_3");
     let result_mutant = run_alloc_tree().map(|x| x.val);
     assert_ne!(
         result_mutant, CORRECT_TREE,
@@ -531,9 +796,7 @@ fn kill_mutant_3_broken_normalization() {
 #[cfg(feature = "mutant_4")]
 #[test]
 fn kill_mutant_4_rdf_identity_skew() {
-    if !require_isolated_mutant("mutant_4") {
-        return;
-    }
+    assert_isolated_mutant("mutant_4");
     let result_mutant = run_alloc_baseline().map(|x| x.val);
     assert_ne!(
         result_mutant, CORRECT_BASELINE,
@@ -544,9 +807,7 @@ fn kill_mutant_4_rdf_identity_skew() {
 #[cfg(feature = "mutant_5")]
 #[test]
 fn kill_mutant_5_consequence_truncation() {
-    if !require_isolated_mutant("mutant_5") {
-        return;
-    }
+    assert_isolated_mutant("mutant_5");
     // CMCA-103 note: `run_alloc_mu_cost`'s deliberately out-of-domain `mu`
     // (used to distinguish clipped vs. unclipped `mu_actual`) is now refused
     // by the *unconditionally*-enforced admission gate (`price_err`) before
@@ -573,9 +834,7 @@ fn kill_mutant_5_consequence_truncation() {
 #[cfg(feature = "mutant_6")]
 #[test]
 fn kill_mutant_6_saturating_add_false_overflow() {
-    if !require_isolated_mutant("mutant_6") {
-        return;
-    }
+    assert_isolated_mutant("mutant_6");
     let a = NonNegativeFixed {
         val: 10,
         err: u32::MAX,
@@ -595,9 +854,7 @@ fn kill_mutant_6_saturating_add_false_overflow() {
 #[cfg(feature = "mutant_7")]
 #[test]
 fn kill_mutant_7_saturating_div_false_zero() {
-    if !require_isolated_mutant("mutant_7") {
-        return;
-    }
+    assert_isolated_mutant("mutant_7");
     let a = NonNegativeFixed {
         val: 100,
         err: u32::MAX,
@@ -622,9 +879,7 @@ fn kill_mutant_7_saturating_div_false_zero() {
 #[cfg(feature = "mutant_8")]
 #[test]
 fn kill_mutant_8_log2_false_zero() {
-    if !require_isolated_mutant("mutant_8") {
-        return;
-    }
+    assert_isolated_mutant("mutant_8");
     let a = NonNegativeFixed {
         val: 100,
         err: u32::MAX,
@@ -640,9 +895,7 @@ fn kill_mutant_8_log2_false_zero() {
 #[cfg(feature = "mutant_9")]
 #[test]
 fn kill_mutant_9_false_drift() {
-    if !require_isolated_mutant("mutant_9") {
-        return;
-    }
+    assert_isolated_mutant("mutant_9");
     let artifact = bcinr_cmca::observatory::MeasurementArtifact {
         point_estimate: NonNegativeFixed::from_bits(65536),
         lower_bound: NonNegativeFixed::from_bits(65536),
@@ -677,9 +930,7 @@ fn kill_mutant_9_false_drift() {
 #[cfg(feature = "mutant_10")]
 #[test]
 fn kill_mutant_10_false_numerically_uncertain() {
-    if !require_isolated_mutant("mutant_10") {
-        return;
-    }
+    assert_isolated_mutant("mutant_10");
     let artifact = bcinr_cmca::observatory::MeasurementArtifact {
         point_estimate: NonNegativeFixed::from_bits(131072),
         lower_bound: NonNegativeFixed::from_bits(131072),
@@ -714,9 +965,7 @@ fn kill_mutant_10_false_numerically_uncertain() {
 #[cfg(feature = "mutant_11")]
 #[test]
 fn kill_mutant_11_false_gram_degenerate() {
-    if !require_isolated_mutant("mutant_11") {
-        return;
-    }
+    assert_isolated_mutant("mutant_11");
     let artifact = bcinr_cmca::observatory::MeasurementArtifact {
         point_estimate: NonNegativeFixed::from_bits(131072),
         lower_bound: NonNegativeFixed::from_bits(131072),
