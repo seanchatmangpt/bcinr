@@ -50,17 +50,15 @@ pub mod mfw;
 // tuple so admission does not introduce a second shadow AST.
 #[cfg(feature = "mfw-planner")]
 pub mod cmca_execution;
-#[allow(clippy::type_complexity)]
 pub mod parse;
 pub mod powl_bridge;
 #[cfg(feature = "mfw-planner")]
 pub mod prelude;
 #[cfg(feature = "mfw-planner")]
 pub mod problem_builder;
-// These explicit lifetimes document that returned ground-action references are
-// borrowed from one admitted workflow epoch and cannot outlive its receipt.
+// Returned ground-action references are borrowed from one admitted workflow
+// epoch and cannot outlive its receipt.
 #[cfg(feature = "mfw-planner")]
-#[allow(clippy::needless_lifetimes)]
 pub mod production;
 pub mod production_capability;
 pub mod rdf_pddl;

@@ -516,10 +516,10 @@ fn replay_pddl_trace(
     ))
 }
 
-fn actions_for_mask<'a>(
-    workflow: &'a PlannedWorkflow,
+fn actions_for_mask(
+    workflow: &PlannedWorkflow,
     mask: u64,
-) -> Result<Vec<&'a Pddl8GroundAction>, PddlPowlError> {
+) -> Result<Vec<&Pddl8GroundAction>, PddlPowlError> {
     let mut actions = Vec::new();
     let mut remaining = mask;
     while remaining != 0 {
@@ -546,10 +546,10 @@ fn action_labels_for_mask(
 /// epoch action for one tape slot. Public since BCINR-CMCA-G: this is the
 /// one canonical identity-resolution chain, reused by
 /// `crate::cmca_execution` instead of being hand-rolled a second time.
-pub fn action_for_slot<'a>(
-    workflow: &'a PlannedWorkflow,
+pub fn action_for_slot(
+    workflow: &PlannedWorkflow,
     slot: usize,
-) -> Result<&'a Pddl8GroundAction, PddlPowlError> {
+) -> Result<&Pddl8GroundAction, PddlPowlError> {
     let node = PowlNodeId(slot as u64);
     let occurrence_id = workflow
         .powl_model

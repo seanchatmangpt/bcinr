@@ -275,7 +275,10 @@ fn parse_types(items: &[SExpr]) -> Result<Vec<PddlType>, Pddl8Error> {
         .collect())
 }
 
-fn parse_predicates(items: &[SExpr]) -> Result<Vec<(String, Vec<(String, String)>)>, Pddl8Error> {
+type TypedName = (String, String);
+type PredicateDecl = (String, Vec<TypedName>);
+
+fn parse_predicates(items: &[SExpr]) -> Result<Vec<PredicateDecl>, Pddl8Error> {
     items
         .iter()
         .map(|expr| {
