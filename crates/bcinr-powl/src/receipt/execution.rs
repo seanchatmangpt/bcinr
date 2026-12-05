@@ -188,28 +188,29 @@ pub enum ExecutionIntegrityError {
     GuardsMismatch { expected: Digest, found: Digest },
 }
 
-/// Canonical byte encoding shared by [`seal_execution_receipt`] (which
-/// folds it against `prior_hash` to produce `hash`) and
-/// [`verify_execution_receipt`] (which recomputes it to check `hash` wasn't
-/// tampered with) — kept as one function so the two can never drift apart.
-#[allow(clippy::too_many_arguments)]
-fn canonical_bytes(
+struct ExecutionReceiptBody<'a> {
     powl_model_digest: Digest,
     compiled_digest: Digest,
     tick: u32,
     scheduler_decision_digest: Digest,
-    fired: &EventSet,
-    completed_after: &EventSet,
+    fired: &'a EventSet,
+    completed_after: &'a EventSet,
     guards_digest: Digest,
-) -> Vec<u8> {
+}
+
+/// Canonical byte encoding shared by [`seal_execution_receipt`] (which
+/// folds it against `prior_hash` to produce `hash`) and
+/// [`verify_execution_receipt`] (which recomputes it to check `hash` wasn't
+/// tampered with) — kept as one function so the two can never drift apart.
+fn canonical_bytes(body: &ExecutionReceiptBody<'_>) -> Vec<u8> {
     let mut buf = Vec::with_capacity(32 + 32 + 4 + 32 + 8 + 8 + 32);
-    buf.extend_from_slice(powl_model_digest.as_bytes());
-    buf.extend_from_slice(compiled_digest.as_bytes());
-    buf.extend_from_slice(&tick.to_le_bytes());
-    buf.extend_from_slice(scheduler_decision_digest.as_bytes());
-    push_event_set(&mut buf, fired);
-    push_event_set(&mut buf, completed_after);
-    buf.extend_from_slice(guards_digest.as_bytes());
+    buf.extend_from_slice(body.powl_model_digest.as_bytes());
+    buf.extend_from_slice(body.compiled_digest.as_bytes());
+    buf.extend_from_slice(&body.tick.to_le_bytes());
+    buf.extend_from_slice(body.scheduler_decision_digest.as_bytes());
+    push_event_set(&mut buf, body.fired);
+    push_event_set(&mut buf, body.completed_after);
+    buf.extend_from_slice(body.guards_digest.as_bytes());
     buf
 }
 
@@ -247,15 +248,15 @@ pub fn seal_execution_receipt(
     }
 
     let guards_digest = digest_guard_table(guards);
-    let buf = canonical_bytes(
+    let buf = canonical_bytes(&ExecutionReceiptBody {
         powl_model_digest,
         compiled_digest,
         tick,
         scheduler_decision_digest,
-        &fired,
-        &completed_after,
+        fired: &fired,
+        completed_after: &completed_after,
         guards_digest,
-    );
+    });
     let hash = fold(&prior_hash, &buf);
 
     Ok(ExecutionReceipt {
@@ -305,15 +306,15 @@ pub fn verify_execution_receipt(
         });
     }
 
-    let buf = canonical_bytes(
-        receipt.powl_model_digest,
-        receipt.compiled_digest,
-        receipt.tick,
-        receipt.scheduler_decision_digest,
-        &receipt.fired,
-        &receipt.completed_after,
-        receipt.guards_digest,
-    );
+    let buf = canonical_bytes(&ExecutionReceiptBody {
+        powl_model_digest: receipt.powl_model_digest,
+        compiled_digest: receipt.compiled_digest,
+        tick: receipt.tick,
+        scheduler_decision_digest: receipt.scheduler_decision_digest,
+        fired: &receipt.fired,
+        completed_after: &receipt.completed_after,
+        guards_digest: receipt.guards_digest,
+    });
     let expected = fold(&receipt.prior_hash, &buf);
     if expected != receipt.hash {
         return Err(ExecutionIntegrityError::HashMismatch {

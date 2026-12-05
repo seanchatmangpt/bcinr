@@ -153,11 +153,9 @@ impl BpadDispatcher {
     /// Create a fresh dispatcher with all slots free.
     #[must_use]
     pub const fn new() -> Self {
-        #[allow(clippy::declare_interior_mutable_const)]
-        const Z: BpadSlot = BpadSlot::new();
         Self {
             occupancy: AtomicU8::new(0),
-            slots: [Z; 9],
+            slots: [const { BpadSlot::new() }; 9],
         }
     }
 
@@ -305,17 +303,15 @@ pub struct SparseEnabledIndex<const OPS: usize> {
 }
 
 impl<const OPS: usize> SparseEnabledIndex<OPS> {
-    /// Compile-time bound: OPS must be ≤ 512 (8 × 64 bits).
-    const _OPS_BOUND: () = assert!(
-        OPS <= 512,
-        "SparseEnabledIndex: OPS must be <= 512 (8 * 64 bits)"
-    );
-
     /// Construct an index where every op starts with `initial_counts`.
     #[must_use]
     pub fn new(initial_counts: [u32; OPS]) -> Self {
-        #[allow(clippy::let_unit_value)]
-        let _ = Self::_OPS_BOUND;
+        const {
+            assert!(
+                OPS <= 512,
+                "SparseEnabledIndex: OPS must be <= 512 (8 * 64 bits)"
+            );
+        }
         Self {
             dependents: [[0u64; 8]; OPS],
             pending_count: initial_counts.map(AtomicU32::new),

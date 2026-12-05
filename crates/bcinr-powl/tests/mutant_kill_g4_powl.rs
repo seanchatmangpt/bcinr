@@ -7,8 +7,6 @@
 //! Mutation 2: State-transition wrong order (reorder fired actions)
 //! Mutation 3: Receipt generation bit flip (corrupt chain_root)
 
-#![allow(clippy::len_zero)]
-
 use bcinr_powl::powl2::{compile_powl2, LowestIndexPolicy, Powl2Model};
 use bcinr_powl::receipt::execution_v2::{
     execute_and_seal_v2, verify_execution_v2, PowlV2ReceiptError,
@@ -25,24 +23,6 @@ fn simple_sequence() -> bcinr_powl::powl2::CompiledPowl2 {
         &mut LowestIndexPolicy,
     )
     .expect("sequence should compile")
-}
-
-/// Build a choice graph: A | B (not used in current tests, kept for completeness)
-#[allow(dead_code)]
-fn simple_choice() -> bcinr_powl::powl2::CompiledPowl2 {
-    compile_powl2(
-        &Powl2Model::ChoiceGraph {
-            children: vec![
-                Powl2Model::Activity("A".into()),
-                Powl2Model::Activity("B".into()),
-            ],
-            edges: vec![(0, 1)],
-            start: 0,
-            end: 1,
-        },
-        &mut LowestIndexPolicy,
-    )
-    .expect("choice should compile")
 }
 
 /// Oracle 0: Baseline — verify normal POWL execution passes
@@ -75,7 +55,7 @@ fn mutant_1_wrong_firing_mask_is_killed() {
 
     // MUTATE: flip one bit in the first fired mask
     // This represents a scheduler error: firing wrong action
-    if receipt.fired_masks.len() > 0 {
+    if !receipt.fired_masks.is_empty() {
         receipt.fired_masks[0] ^= 1;
     }
 
@@ -136,7 +116,7 @@ fn mutant_3_chain_root_corruption_is_killed() {
         execute_and_seal_v2(&compiled.tape, &guards, 8).expect("execution should succeed");
 
     // MUTATE: flip one byte in chain_root (BLAKE3 hash)
-    if receipt.chain_root.len() > 0 {
+    if !receipt.chain_root.is_empty() {
         receipt.chain_root.push('X');
     }
 
@@ -160,7 +140,7 @@ fn mutant_1b_tape_root_mutation_is_killed() {
         execute_and_seal_v2(&compiled.tape, &guards, 8).expect("execution should succeed");
 
     // MUTATE: corrupt tape root
-    if receipt.tape_root.len() > 0 {
+    if !receipt.tape_root.is_empty() {
         receipt.tape_root.push('!');
     }
 

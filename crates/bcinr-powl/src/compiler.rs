@@ -392,22 +392,20 @@ fn compile_node<'a>(
 // ---------------------------------------------------------------------------
 
 /// Compute in-degrees for non-LoopRedo slots, ignoring LoopRedo predecessors.
-// `i` indexes both `tape.ops` (read) and `in_deg` (write) in the same loop
-// body, and the inner `while` loop compares a second, unrelated index `j`
-// against `n` -- clippy's `enumerate()`-based rewrite for `needless_range_loop`
-// only tracks one iterated collection and doesn't apply cleanly here.
-#[allow(clippy::needless_range_loop)]
 fn build_in_degrees(tape: &PowlTape, n: usize) -> [u32; 64] {
     let mut in_deg = [0u32; 64];
-    for i in 0..n {
-        if tape.ops[i].kind == OpKind::LoopRedo {
+    let ops = &tape.ops[..n];
+    for (op, deg) in ops.iter().zip(in_deg.iter_mut()) {
+        if op.kind == OpKind::LoopRedo {
             continue;
         }
-        let mut preds = tape.ops[i].pred_mask;
+        let mut preds = op.pred_mask;
         while preds != 0 {
             let j = preds.trailing_zeros() as usize;
-            if j < n && tape.ops[j].kind != OpKind::LoopRedo {
-                in_deg[i] += 1;
+            if let Some(pred_op) = ops.get(j) {
+                if pred_op.kind != OpKind::LoopRedo {
+                    *deg += 1;
+                }
             }
             preds &= preds - 1;
         }
@@ -1352,7 +1350,6 @@ pub mod v2 {
 // ---------------------------------------------------------------------------
 
 #[cfg(test)]
-#[allow(clippy::needless_range_loop)] // tests index tape slots by their slot id
 mod tests {
     use super::*;
 
@@ -1562,9 +1559,8 @@ mod tests {
         }
 
         // Verify all active non-LoopRedo nodes are visited
-        for i in 0..tape.len {
-            let idx = i as usize;
-            if tape.ops[idx].kind != OpKind::LoopRedo && !visited.contains(&idx) {
+        for (idx, op) in tape.ops[..tape.len as usize].iter().enumerate() {
+            if op.kind != OpKind::LoopRedo && !visited.contains(&idx) {
                 return false;
             }
         }
@@ -1601,9 +1597,9 @@ mod tests {
         }
 
         let mut must_be_reachable = 0u64;
-        for i in 0..64 {
+        for (i, op) in tape.ops.iter().enumerate() {
             let in_bounds = (i < tape_len) as u64;
-            let is_not_redo = (tape.ops[i].kind != OpKind::LoopRedo) as u64;
+            let is_not_redo = (op.kind != OpKind::LoopRedo) as u64;
             let active = in_bounds & is_not_redo;
             let mask = 0u64.wrapping_sub(active);
             must_be_reachable |= (1u64 << i) & mask;
@@ -1644,9 +1640,9 @@ mod tests {
         }
 
         let mut must_be_reachable = 0u64;
-        for i in 0..64 {
+        for (i, op) in tape.ops.iter().enumerate() {
             let in_bounds = (i < tape_len) as u64;
-            let is_not_redo = (tape.ops[i].kind != OpKind::LoopRedo) as u64;
+            let is_not_redo = (op.kind != OpKind::LoopRedo) as u64;
             let active = in_bounds & is_not_redo;
             let mask = 0u64.wrapping_sub(active);
             must_be_reachable |= (1u64 << i) & mask;
@@ -1713,9 +1709,9 @@ mod tests {
             let len = rng.next_range(1, 64);
             tape.len = len as u8;
 
-            for i in 0..len {
+            for op in &mut tape.ops[..len] {
                 let kind_val = rng.next_range(0, 4);
-                tape.ops[i].kind = match kind_val {
+                op.kind = match kind_val {
                     0 => OpKind::Atom,
                     1 => OpKind::Silent,
                     2 => OpKind::XorDispatch,
@@ -1723,40 +1719,41 @@ mod tests {
                     _ => OpKind::LoopRedo,
                 };
                 if rng.next_range(0, 10) == 0 {
-                    tape.ops[i].kind = OpKind::LoopRedo;
+                    op.kind = OpKind::LoopRedo;
                 }
             }
 
-            for i in 0..len {
+            for (i, op) in tape.ops[..len].iter_mut().enumerate() {
                 let mut succs = 0u64;
                 for j in (i + 1)..len {
                     if rng.next_range(0, 3) == 0 {
                         succs |= 1u64 << j;
                     }
                 }
-                tape.ops[i].succ_mask = succs;
+                op.succ_mask = succs;
             }
 
-            for i in 0..len {
-                if tape.ops[i].kind == OpKind::LoopRedo {
+            for (i, op) in tape.ops[..len].iter_mut().enumerate() {
+                if op.kind == OpKind::LoopRedo {
                     let mut succs = 0u64;
                     for j in 0..i {
                         if rng.next_range(0, 3) == 0 {
                             succs |= 1u64 << j;
                         }
                     }
-                    tape.ops[i].succ_mask = succs;
+                    op.succ_mask = succs;
                 }
             }
 
-            for i in 0..len {
+            let succ_masks: Vec<u64> = tape.ops[..len].iter().map(|op| op.succ_mask).collect();
+            for (i, op) in tape.ops[..len].iter_mut().enumerate() {
                 let mut preds = 0u64;
-                for j in 0..len {
-                    if (tape.ops[j].succ_mask & (1u64 << i)) != 0 {
+                for (j, &succ_mask) in succ_masks.iter().enumerate() {
+                    if (succ_mask & (1u64 << i)) != 0 {
                         preds |= 1u64 << j;
                     }
                 }
-                tape.ops[i].pred_mask = preds;
+                op.pred_mask = preds;
             }
 
             let mut entry_mask = 0u64;

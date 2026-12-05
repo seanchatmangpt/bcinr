@@ -140,6 +140,13 @@ fn cartesian(child_langs: &[Language]) -> Vec<Vec<Vec<String>>> {
     acc
 }
 
+struct InterleaveCtx<'a> {
+    combo: &'a [Vec<String>],
+    prec: &'a [Vec<bool>],
+    n: usize,
+    max_len: usize,
+}
+
 fn interleave(
     combo: &[Vec<String>],
     prec: &[Vec<bool>],
@@ -147,41 +154,43 @@ fn interleave(
     max_len: usize,
     result: &mut Language,
 ) {
+    let ctx = InterleaveCtx {
+        combo,
+        prec,
+        n,
+        max_len,
+    };
     let progress: Vec<usize> = vec![0; n];
     let mut current: Vec<String> = Vec::new();
-    interleave_rec(combo, prec, n, &progress, &mut current, max_len, result);
+    interleave_rec(&ctx, &progress, &mut current, result);
 }
 
-#[allow(clippy::too_many_arguments)]
 fn interleave_rec(
-    combo: &[Vec<String>],
-    prec: &[Vec<bool>],
-    n: usize,
+    ctx: &InterleaveCtx<'_>,
     progress: &[usize],
     current: &mut Vec<String>,
-    max_len: usize,
     result: &mut Language,
 ) {
-    if current.len() > max_len {
+    if current.len() > ctx.max_len {
         return;
     }
-    if (0..n).all(|i| progress[i] >= combo[i].len()) {
+    if (0..ctx.n).all(|i| progress[i] >= ctx.combo[i].len()) {
         result.insert(current.clone());
         return;
     }
-    for i in 0..n {
-        if progress[i] >= combo[i].len() {
+    for i in 0..ctx.n {
+        if progress[i] >= ctx.combo[i].len() {
             continue;
         }
-        let blocked = (0..n).any(|j| prec[j][i] && progress[j] < combo[j].len());
+        let blocked = (0..ctx.n).any(|j| ctx.prec[j][i] && progress[j] < ctx.combo[j].len());
         if blocked {
             continue;
         }
-        let tok = combo[i][progress[i]].clone();
+        let tok = ctx.combo[i][progress[i]].clone();
         current.push(tok);
         let mut next = progress.to_vec();
         next[i] += 1;
-        interleave_rec(combo, prec, n, &next, current, max_len, result);
+        interleave_rec(ctx, &next, current, result);
         current.pop();
     }
 }
@@ -209,6 +218,14 @@ struct NodeBudget {
     stall: usize,
 }
 
+struct ChoiceGraphCtx<'a> {
+    adj: &'a [Vec<usize>],
+    child_langs: &'a [Language],
+    end: usize,
+    n_children: usize,
+    max_len: usize,
+}
+
 /// Choice-graph language (Def 3.9): union over every start->end path of the
 /// concatenation of the visited children's languages, bounded by `max_len`
 /// and by a per-node stall cap for cycles.
@@ -231,6 +248,13 @@ fn choice_graph_language(
     for &(a, b) in edges {
         adj[a].push(b);
     }
+    let ctx = ChoiceGraphCtx {
+        adj: &adj,
+        child_langs,
+        end,
+        n_children,
+        max_len,
+    };
     let mut result = Language::new();
     let mut prefix: Vec<String> = Vec::new();
     let mut budgets = vec![
@@ -240,17 +264,7 @@ fn choice_graph_language(
         };
         max_node + 1
     ];
-    cg_dfs(
-        &adj,
-        child_langs,
-        start,
-        end,
-        n_children,
-        max_len,
-        &mut prefix,
-        &mut budgets,
-        &mut result,
-    );
+    cg_dfs(&ctx, start, &mut prefix, &mut budgets, &mut result);
     result
 }
 
@@ -266,24 +280,19 @@ fn choice_graph_language(
 /// max_len` guard), there are at most `max_len + 1` such stalls before the
 /// path must end. Both factors are finite, so recursion depth is bounded by
 /// their product regardless of graph cycles.
-#[allow(clippy::too_many_arguments)]
 fn cg_dfs(
-    adj: &[Vec<usize>],
-    child_langs: &[Language],
+    ctx: &ChoiceGraphCtx<'_>,
     node: usize,
-    end: usize,
-    n_children: usize,
-    max_len: usize,
     prefix: &mut Vec<String>,
     budgets: &mut [NodeBudget],
     result: &mut Language,
 ) {
-    if node == end {
+    if node == ctx.end {
         result.insert(prefix.clone());
         return;
     }
     let cur_len = prefix.len();
-    if cur_len > max_len {
+    if cur_len > ctx.max_len {
         return;
     }
     let old = budgets[node];
@@ -299,42 +308,22 @@ fn cg_dfs(
         last_progress: Some(cur_len),
         stall: new_stall,
     };
-    if node < n_children {
-        for seq in &child_langs[node] {
-            if prefix.len() + seq.len() > max_len {
+    if node < ctx.n_children {
+        for seq in &ctx.child_langs[node] {
+            if prefix.len() + seq.len() > ctx.max_len {
                 continue;
             }
             let added = seq.len();
             prefix.extend(seq.iter().cloned());
-            for &nxt in &adj[node] {
-                cg_dfs(
-                    adj,
-                    child_langs,
-                    nxt,
-                    end,
-                    n_children,
-                    max_len,
-                    prefix,
-                    budgets,
-                    result,
-                );
+            for &nxt in &ctx.adj[node] {
+                cg_dfs(ctx, nxt, prefix, budgets, result);
             }
             let new_len = prefix.len() - added;
             prefix.truncate(new_len);
         }
     } else {
-        for &nxt in &adj[node] {
-            cg_dfs(
-                adj,
-                child_langs,
-                nxt,
-                end,
-                n_children,
-                max_len,
-                prefix,
-                budgets,
-                result,
-            );
+        for &nxt in &ctx.adj[node] {
+            cg_dfs(ctx, nxt, prefix, budgets, result);
         }
     }
     budgets[node] = old;
@@ -399,6 +388,13 @@ fn do_redo_language(
 /// The conversion path refuses unsafe nets before reaching here, so the defect
 /// was latent rather than live -- but the enumerator is public and correctness
 /// should not depend on the caller having run the gate.
+struct WfExploreCtx<'a> {
+    net: &'a WfNet,
+    index: &'a BTreeMap<&'a str, usize>,
+    sink_marking: &'a Marking,
+    max_len: usize,
+}
+
 #[must_use]
 pub fn wf_net_language(net: &WfNet, max_len: usize) -> Language {
     let mut out = Language::new();
@@ -412,68 +408,52 @@ pub fn wf_net_language(net: &WfNet, max_len: usize) -> Language {
     start[index[net.source()]] = 1;
     let mut sink_marking: Marking = vec![0; places.len()];
     sink_marking[index[net.sink()]] = 1;
-    let mut trace = Vec::new();
-    explore(
+    let ctx = WfExploreCtx {
         net,
-        &index,
-        &start,
-        &sink_marking,
-        &mut trace,
-        0,
+        index: &index,
+        sink_marking: &sink_marking,
         max_len,
-        &mut out,
-    );
+    };
+    let mut trace = Vec::new();
+    explore(&ctx, &start, &mut trace, 0, &mut out);
     out
 }
 
-#[allow(clippy::too_many_arguments)]
 fn explore(
-    net: &WfNet,
-    index: &BTreeMap<&str, usize>,
+    ctx: &WfExploreCtx<'_>,
     marking: &Marking,
-    sink_marking: &Marking,
     trace: &mut Vec<String>,
     fired: usize,
-    max_len: usize,
     out: &mut Language,
 ) {
-    if marking == sink_marking {
+    if marking == ctx.sink_marking {
         out.insert(trace.clone());
         return;
     }
-    if fired >= 2 * max_len + 2 {
+    if fired >= 2 * ctx.max_len + 2 {
         return;
     }
-    for t in net.transitions().keys() {
-        let pre = net.pre_trans(t);
-        if !pre.iter().all(|p| marking[index[p.as_str()]] >= 1) {
+    for t in ctx.net.transitions().keys() {
+        let pre = ctx.net.pre_trans(t);
+        if !pre.iter().all(|p| marking[ctx.index[p.as_str()]] >= 1) {
             continue;
         }
         let mut next = marking.clone();
         for p in &pre {
-            next[index[p.as_str()]] -= 1;
+            next[ctx.index[p.as_str()]] -= 1;
         }
-        for p in net.post_trans(t) {
-            next[index[p.as_str()]] += 1;
+        for p in ctx.net.post_trans(t) {
+            next[ctx.index[p.as_str()]] += 1;
         }
-        let label = net.label(t);
+        let label = ctx.net.label(t);
         let pushed = label.is_some();
         if let Some(a) = label {
-            if trace.len() + 1 > max_len {
+            if trace.len() + 1 > ctx.max_len {
                 continue;
             }
             trace.push(a);
         }
-        explore(
-            net,
-            index,
-            &next,
-            sink_marking,
-            trace,
-            fired + 1,
-            max_len,
-            out,
-        );
+        explore(ctx, &next, trace, fired + 1, out);
         if pushed {
             trace.pop();
         }

@@ -283,15 +283,18 @@ pub fn antichain_width(
     }
     for pivot in 0..node_count {
         for from in 0..node_count {
-            if !reachability[from][pivot] {
+            if from == pivot || !reachability[from][pivot] {
                 continue;
             }
-            // Floyd-Warshall transitive closure: `to` indexes both `reachability[from]`
-            // and `reachability[pivot]` in the same iteration, so an iterator adaptor
-            // over one row cannot express this without a second index anyway.
-            #[allow(clippy::needless_range_loop)]
-            for to in 0..node_count {
-                reachability[from][to] |= reachability[pivot][to];
+            let (dst_row, src_row) = if from < pivot {
+                let (left, right) = reachability.split_at_mut(pivot);
+                (&mut left[from], &right[0])
+            } else {
+                let (left, right) = reachability.split_at_mut(from);
+                (&mut right[0], &left[pivot])
+            };
+            for (dst, &src) in dst_row.iter_mut().zip(src_row.iter()) {
+                *dst |= src;
             }
         }
     }
