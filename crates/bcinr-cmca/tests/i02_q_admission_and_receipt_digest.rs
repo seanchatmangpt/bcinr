@@ -12,11 +12,11 @@ use bcinr_cmca::allocator::{
     EnvelopeReceipt, FeasibleRegion, OutcomeReceipt, StabilityRefusal,
 };
 use bcinr_cmca::fixed::{NonNegativeFixed, SignedFixed};
+use bcinr_cmca::generated_profile::{ALLOCATOR_MASS_MAX_BITS, ALLOCATOR_MASS_MIN_BITS};
 use bcinr_cmca::projections::consequence_mass::case_studies::{
     LAMBDA, LENS_REGISTRY, MEASURE_CACHE, N, OBJECT_REGISTRY, Q,
 };
 use bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST;
-use bcinr_cmca::generated_profile::{ALLOCATOR_MASS_MAX_BITS, ALLOCATOR_MASS_MIN_BITS};
 
 fn proof() -> Option<AdaptiveUpdate<CertifiedLearning>> {
     AdaptiveUpdate::admit_adaptive_update(

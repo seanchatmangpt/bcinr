@@ -5,11 +5,11 @@
 //! universally-enforced output contract.
 
 use crate::fixed::NonNegativeFixed;
-use crate::projections::consequence_mass::case_studies::N;
 use crate::generated_profile::{
     ALLOCATOR_BETA_MAX_BITS, ALLOCATOR_MASS_MAX_BITS, ALLOCATOR_MASS_MIN_BITS,
     ALLOCATOR_PRICE_GAIN_MAX_BITS,
 };
+use crate::projections::consequence_mass::case_studies::N;
 
 use super::StabilityRefusal;
 

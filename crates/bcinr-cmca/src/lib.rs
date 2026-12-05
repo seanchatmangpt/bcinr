@@ -134,10 +134,10 @@ pub mod dme_route;
 #[cfg(feature = "alloc")]
 pub mod escort;
 pub mod fixed;
-pub mod projections;
 pub mod generated_profile;
 pub mod lrc;
 pub mod observatory;
+pub mod projections;
 /// Hand-transcribed exact-rational reference oracle for the CMCA escort
 /// distribution, mirroring `~/mfw`'s `MFW/CMCA/Semantics/Escort.lean`. Not a
 /// machine-checked bridge -- see the module docs for exact scope.

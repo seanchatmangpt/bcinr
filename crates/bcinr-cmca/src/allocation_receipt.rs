@@ -393,10 +393,10 @@ pub fn verify_allocation_receipt(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::generated_profile::{ALLOCATOR_MASS_MAX_BITS, ALLOCATOR_MASS_MIN_BITS};
     use crate::projections::consequence_mass::case_studies::{
         ETA, LAMBDA, LENS_REGISTRY, OBJECT_REGISTRY,
     };
-    use crate::generated_profile::{ALLOCATOR_MASS_MAX_BITS, ALLOCATOR_MASS_MIN_BITS};
 
     fn fresh_weights() -> [[NonNegativeFixed; 2 * Q]; N] {
         [[NonNegativeFixed::ONE; 2 * Q]; N]

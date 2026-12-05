@@ -978,7 +978,6 @@ mod tests {
         }
     }
 
-
     #[test]
     fn test_blend_u8x16() {
         let mut a = [0u8; 16];

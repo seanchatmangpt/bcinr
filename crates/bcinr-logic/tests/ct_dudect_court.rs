@@ -88,7 +88,11 @@ where
     let mut plan: Vec<(bool, [u8; 32])> = Vec::with_capacity(SAMPLES_PER_CLASS * 2);
     for _ in 0..(SAMPLES_PER_CLASS * 2) {
         let is_random_class = (xorshift(&mut prng) & 1) == 1;
-        let src = if is_random_class { random_src } else { fixed_src };
+        let src = if is_random_class {
+            random_src
+        } else {
+            fixed_src
+        };
         plan.push((is_random_class, build_probe(src, &mut prng)));
     }
 
