@@ -83,7 +83,6 @@ fn get_proof() -> Option<AdaptiveUpdate<CertifiedLearning>> {
 
 /// Runs one admitted `allocate_in` call over `depth_two_tree_parent` with the
 /// given eta/zeta and zero payoffs/mu/costs, returning the allocation vector.
-#[allow(clippy::too_many_arguments)]
 fn run_allocate(
     states: &[PackedSemanticState; N],
     mu: &[NonNegativeFixed; N],

@@ -81,10 +81,11 @@ fn gain_matrix_weight_vector_margin_satisfy_the_contraction_inequality() {
 /// gating anything (`tau_d < 0` is impossible for a `u32`, so a `0` value
 /// would make `dwell_err` permanently `false`).
 #[test]
-#[allow(clippy::assertions_on_constants)] // guarding a generated constant is the point
 fn mode_dwell_rounds_min_is_a_positive_gate() {
+    // Pass through `black_box` so the runtime test exercises the generated
+    // constant without tripping `clippy::assertions_on_constants`.
     assert!(
-        MODE_DWELL_ROUNDS_MIN > 0,
+        core::hint::black_box(MODE_DWELL_ROUNDS_MIN) > 0,
         "MODE_DWELL_ROUNDS_MIN must stay positive to gate anything"
     );
 }

@@ -280,7 +280,7 @@ fn recompute_share(
 /// docs). `m_min`/`m_max` are the mass-clamp bounds in force for that call --
 /// `ALLOCATOR_MASS_MIN_BITS`/`ALLOCATOR_MASS_MAX_BITS` (this crate's `generated_profile`)
 /// for a plain `allocate()` caller -- the same bounds `FeasibleRegion::CURRENT` wraps.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)] // clippy::too_many_arguments (9/7): public API called by tests/i02_q_admission_and_receipt_digest.rs
 pub fn seal_allocation_receipt(
     candidate_id: usize,
     measure: usize,

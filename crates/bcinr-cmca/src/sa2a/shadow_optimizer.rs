@@ -250,7 +250,7 @@ pub struct OptimizationReceipt<const E: usize> {
 }
 
 /// Convergence is an observed plateau receipt, not a proof of global optimality.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)] // clippy::too_many_arguments (10/7): public API called by tests/predictive_control_v26101_chicago.rs
 pub fn optimization_receipt<const E: usize>(
     seed: u64,
     corpus_digest: u64,

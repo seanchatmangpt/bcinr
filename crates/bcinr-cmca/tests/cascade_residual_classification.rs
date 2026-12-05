@@ -312,11 +312,7 @@ fn observe(fixture: &'static str, trace: &AllocationTrace) -> Vec<ResidualObserv
         .collect()
 }
 
-/// Fields are read only through the `Debug` derive (`eprintln!("{summary:#?}")`
-/// in `residual_corpus_summary`), which the dead-code lint doesn't count as a
-/// read.
 #[derive(Debug)]
-#[allow(dead_code)]
 struct ResidualSummary {
     total_steps: usize,
     zero: usize,
@@ -492,6 +488,23 @@ fn residual_corpus_summary() {
 
     let summary = summarize(&observations);
     eprintln!("{summary:#?}");
+
+    assert_eq!(summary.total_steps, observations.len());
+    assert_eq!(
+        summary.zero + summary.positive + summary.negative,
+        summary.total_steps
+    );
+    assert!(summary.min <= summary.max);
+    assert_eq!(
+        summary.max_abs,
+        summary.min.unsigned_abs().max(summary.max.unsigned_abs()) as i64
+    );
+    assert!(!summary.by_lens.is_empty());
+    assert!(!summary.by_arity.is_empty());
+    assert!(!summary.by_depth.is_empty());
+    assert!(!summary.by_zero_pattern.is_empty());
+    assert!(!summary.by_divisibility.is_empty());
+    assert!(!summary.extremal_fixtures.is_empty());
 
     // Print each raw observation too -- the summary buckets lose per-step
     // detail needed for Phase 4's classification (e.g. "is residual sign

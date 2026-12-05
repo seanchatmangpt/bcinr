@@ -62,23 +62,8 @@ use bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST;
 // ---------------------------------------------------------------------
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(dead_code)] // SupportCoverage/Unclassified: no surface constructs these in this pass -- see module docs finding 1.
 enum RuntimeSemanticKind {
     UniformSiblingCoverage,
-    SupportCoverage,
-    IntegerFixedPointEscort,
-    FractionalPowerApproximation,
-    AllocatorProjection,
-    Unclassified,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(dead_code)]
-enum CorrespondenceStanding {
-    MatchesNamedWitnesses,
-    DivergesOnNamedWitness,
-    Experimental,
-    Unsupported,
 }
 
 fn mass(x: f64) -> NonNegativeFixed {
@@ -287,7 +272,7 @@ fn allocate_in_is_uniform_sibling_coverage_at_q_zero() {
 /// bit-identical agreement with `cascade::escort_weight`
 /// (`escort.rs::tests::exact_lens_never_reaches_the_approximate_path`,
 /// added when the exact-lens dispatch was built). Cited here rather than
-/// duplicated -- `CorrespondenceStanding::MatchesNamedWitnesses` for the
+/// duplicated -- `MatchesNamedWitnesses` standing for the
 /// integer path is established fact, not re-derived.
 #[test]
 fn escort_distribution_integer_path_matches_cascade_escort_weight_is_already_proven() {
@@ -665,7 +650,8 @@ fn strip_non_production_rust(src: &str) -> String {
             None
         };
         if let Some(mut j) = raw_start {
-            let prev_is_ident = i > 0 && (bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_');
+            let prev_is_ident =
+                i > 0 && (bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_');
             if !prev_is_ident {
                 let mut hashes = 0usize;
                 while j < len && bytes[j] == b'#' {
@@ -782,8 +768,8 @@ fn production_call_files(src_root: &std::path::Path, fn_name: &str) -> Vec<Strin
         while let Some(rel) = prod[idx..].find(fn_name) {
             let start = idx + rel;
             let end = start + needle.len();
-            let left_ok =
-                start == 0 || !(bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'_');
+            let left_ok = start == 0
+                || !(bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'_');
             let right_ok =
                 end == bytes.len() || !(bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_');
             if left_ok && right_ok {

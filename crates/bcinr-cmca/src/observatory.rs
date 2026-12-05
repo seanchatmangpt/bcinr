@@ -108,7 +108,7 @@ const FLAGS: [ObservatoryFlag; 8] = [
 ///
 /// Under the hood, this function maps the integer code into the static flag mapping
 /// array and uses a branchless array index selection based on the equality to `5`.
-#[allow(deprecated)] // return type legitimately carries the CMCA-114 authority-chain proof token
+#[allow(deprecated)] // deprecated (-D deprecated): public return type & constructor use allocator::CertificateReceipt (CMCA-102/CMCA-114)
 pub fn wrap_observatory_result(
     flag_code: u32,
     digest: u64,
@@ -151,7 +151,7 @@ pub fn wrap_observatory_result(
 ///
 /// Checks are performed concurrently using bitwise masks. Prioritization is enforced using
 /// sequential branchless selections `const_select_u32`.
-#[allow(deprecated)] // return type legitimately carries the CMCA-114 authority-chain proof token
+#[allow(deprecated)] // deprecated (-D deprecated): public return type uses allocator::CertificateReceipt (CMCA-102/CMCA-114)
 pub fn evaluate_calibration(
     artifact: &MeasurementArtifact,
     epsilon_on: NonNegativeFixed,
@@ -240,7 +240,7 @@ use crate::{unroll_4_static, unroll_8_static};
 
 /// Measures the divergence metric $\kappa_v$ and produces a MeasurementArtifact branchlessly.
 #[inline(never)]
-#[allow(clippy::too_many_arguments)] // deliberate wide parameter list for a hot, branchless measurement kernel
+#[allow(clippy::too_many_arguments)] // clippy::too_many_arguments (9/7): public API wide parameter list for hot, branchless measurement kernel
 pub fn measure_kappa(
     v: usize,
     _q_idx: usize,
