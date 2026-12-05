@@ -16,12 +16,20 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../crates/bcinr-cmca"
 
+if ! command -v rustfmt >/dev/null 2>&1; then
+    echo "STALE: rustfmt executable not found in PATH" >&2
+    exit 1
+fi
+
+tmpdir="$(mktemp -d)"
+trap 'rm -rf "$tmpdir"' EXIT
+
 fail=0
 check() {
     local ttl="$1" out="$2" tmp
-    tmp="$(mktemp -t staleness.XXXXXX.rs)"
+    tmp="$tmpdir/$(basename "$out")"
     python3 generator.py "$ttl" "$tmp" >/dev/null
-    rustfmt "$tmp" >/dev/null 2>&1 || true
+    rustfmt "$tmp"
     if ! diff -q "$tmp" "$out" >/dev/null; then
         echo "STALE: $out does not match regeneration from $ttl"
         diff "$tmp" "$out" | head -10
@@ -29,7 +37,6 @@ check() {
     else
         echo "OK: $out in sync with $ttl"
     fi
-    rm -f "$tmp"
 }
 
 check ontology/cmca-rdf.ttl src/projections/consequence_mass/case_studies.rs
