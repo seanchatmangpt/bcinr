@@ -109,6 +109,7 @@ echo "generated_profile.rs matches ontology/profile.ttl -- no drift."
 [tasks.build]
 category = "Build"
 description = "Build the workspace in release mode"
+workspace = false
 command = "cargo"
 args = ["build", "--workspace", "--release", "--all-features"]
 
@@ -144,18 +145,19 @@ args = ["test", "--workspace", "--all-targets", "--no-fail-fast"]
 [tasks.bench]
 category = "Performance"
 description = "Execute workspace-wide benchmarks"
+# workspace = false: see [tasks.check] -- `--workspace` covers all members in
+# one invocation from the root instead of descending per member.
+# NO `--all-features`: bcinr-cmca declares mutant_1..mutant_11 sabotage
+# features meant to be enabled one at a time, not all simultaneously.
+workspace = false
 command = "cargo"
-args = ["bench", "--all-features"]
+args = ["bench", "--workspace"]
 
 [tasks.bench-report]
 category = "Performance"
-description = "Generate performance report"
+description = "Execute workspace benchmarks (divan emits timing tables to stdout)"
+workspace = false
 dependencies = ["bench"]
-script = [
-    "echo \"| Algorithm Family | Primitive | Latency (avg) |\"",
-    "echo \"|---|---|---|\"",
-    "find target/criterion -name estimates.json | xargs grep -h '\"mean\":' | jq -r '\"| \\(.family) | \\(.primitive) | \\(.mean.point_estimate) \\(.mean.unit) |\"' || echo 'Use jq for structured report output'"
-]
 
 [tasks.fmt]
 category = "Lint"
@@ -199,16 +201,16 @@ args = ["deny", "check"]
 [tasks.docs]
 category = "Documentation"
 description = "Build all documentation"
+workspace = false
 command = "cargo"
 args = ["doc", "--workspace", "--all-features", "--no-deps", "--document-private-items"]
 
 [tasks.clean]
 category = "Cleanup"
-description = "Clean artifacts and criterion results"
-script = [
-    "cargo clean",
-    "rm -rf target/criterion"
-]
+description = "Clean build artifacts"
+workspace = false
+command = "cargo"
+args = ["clean"]
 
 [tasks.clippy]
 category = "Lint"
