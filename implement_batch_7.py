@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 algorithms = [
     "minmax_element_branchless_u32", "mismatch_branchless_u8", "misra_gries_add",
@@ -417,7 +418,7 @@ def get_logic(algo):
 
     return "    val ^ aux", "    val ^ aux"
 
-base_path = "/Users/sac/bcinr/crates/bcinr-logic/src/algorithms/"
+base_path = str(Path(__file__).resolve().parent / "crates" / "bcinr-logic" / "src" / "algorithms") + "/"
 
 padding = "\\n" + "\\n".join(["// " + "-"*77] * 50) + "\\n"
 

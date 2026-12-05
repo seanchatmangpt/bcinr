@@ -1,6 +1,3 @@
-
-import os
-
 ALGORITHMS = [
     "point_in_polygon_branchless", "poisson_noise_branchless", "popcount_u128", "pow_sat_u64", "prefix_sum_simd_u32x8",
     "punycode_encode_branchless", "quadtree_insert_branchless", "quantize_u32", "quaternion_mul_branchless", "quotient_filter_add_u64",

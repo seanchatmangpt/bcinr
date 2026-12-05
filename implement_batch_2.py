@@ -1,5 +1,3 @@
-import os
-
 TEMPLATE = """// Academic-grade branchless algorithm library: {name} (v26.6.12)
 // Automatically generated scaffolding for AGI-level branchless primitives.
 // Assumes adherence to zero-branching, 0-allocation, and sub-10ns latency.

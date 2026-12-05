@@ -102,8 +102,14 @@ export async function getCriterionResults(): Promise<{
 
 /** Read bench function names from the source files (no execution needed). */
 export async function getBenchFunctionNames(): Promise<string[]> {
-  const benchDir = path.join(REPO_ROOT, "bcinr-bench/benches");
-  const files = (await fs.readdir(benchDir)).filter((f) => f.endsWith(".rs"));
+  const benchDir = path.join(REPO_ROOT, "crates/bcinr-logic/benches");
+  let entries: string[];
+  try {
+    entries = await fs.readdir(benchDir);
+  } catch {
+    return [];
+  }
+  const files = entries.filter((f) => f.endsWith(".rs"));
   const names: string[] = [];
   for (const f of files) {
     const src = await fs.readFile(path.join(benchDir, f), "utf8");

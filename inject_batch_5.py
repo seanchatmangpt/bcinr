@@ -1,5 +1,3 @@
-import os
-
 algorithms = {
     "hex_encode_chunk8": """pub fn hex_encode_chunk8(val: u64, aux: u64) -> u64 {
     let mut res = 0u64;

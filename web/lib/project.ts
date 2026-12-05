@@ -121,24 +121,29 @@ export interface ProjectMeta {
 
 export async function getProjectMeta(): Promise<ProjectMeta> {
   const cargoToml = await fs.readFile(
-    path.join(REPO_ROOT, "bcinr/Cargo.toml"),
+    path.join(REPO_ROOT, "crates/bcinr-logic/Cargo.toml"),
     "utf8"
   );
 
   const versionMatch = cargoToml.match(/^version\s*=\s*"([^"]+)"/m);
   const version = versionMatch ? versionMatch[1] : "unknown";
 
-  // MSRV from rust-toolchain.toml or workspace Cargo.toml
+  // MSRV from crate Cargo.toml with fallback to workspace Cargo.toml
   let msrv = "1.70";
-  try {
-    const workspace = await fs.readFile(
-      path.join(REPO_ROOT, "Cargo.toml"),
-      "utf8"
-    );
-    const msrvMatch = workspace.match(/rust-version\s*=\s*"([^"]+)"/);
-    if (msrvMatch) msrv = msrvMatch[1];
-  } catch {
-    // use default
+  const crateMsrvMatch = cargoToml.match(/rust-version\s*=\s*"([^"]+)"/);
+  if (crateMsrvMatch) {
+    msrv = crateMsrvMatch[1];
+  } else {
+    try {
+      const workspace = await fs.readFile(
+        path.join(REPO_ROOT, "Cargo.toml"),
+        "utf8"
+      );
+      const msrvMatch = workspace.match(/rust-version\s*=\s*"([^"]+)"/);
+      if (msrvMatch) msrv = msrvMatch[1];
+    } catch {
+      // use default
+    }
   }
 
   const algoNames = await getAlgorithmNames();

@@ -1,7 +1,7 @@
-
 import os
+from pathlib import Path
 
-ALGORITHMS_DIR = "/Users/sac/bcinr/crates/bcinr-logic/src/algorithms/"
+ALGORITHMS_DIR = str(Path(__file__).resolve().parent / "crates" / "bcinr-logic" / "src" / "algorithms") + "/"
 
 # Implementations mapping
 # (name, impl_body, ref_body)

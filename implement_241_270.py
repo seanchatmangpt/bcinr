@@ -1,5 +1,4 @@
 import os
-import glob
 
 def process_file(filepath):
     filename = os.path.basename(filepath)

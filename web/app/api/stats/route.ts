@@ -27,7 +27,7 @@ export async function GET() {
     source: {
       algorithms: "crates/bcinr-logic/src/algorithms/",
       coreModules: "crates/bcinr-logic/src/",
-      version: "bcinr/Cargo.toml",
+      version: "crates/bcinr-logic/Cargo.toml",
     },
   });
 }
