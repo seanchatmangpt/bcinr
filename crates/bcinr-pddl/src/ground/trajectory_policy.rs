@@ -9,7 +9,7 @@ use std::collections::{BTreeSet, HashMap};
 use wasm4pm_compat::pddl::{Pddl8GroundAtom, PddlPreference, TrajectoryConstraint};
 
 use crate::ground::{
-    monitors::{ConstraintMonitor, MonitorFactory, MonitorState},
+    monitors::{ConstraintMonitor, MonitorFactory, MonitorState, MonitorStepInput},
     GroundDerivedPredicate, QuantifierDomain,
 };
 
@@ -23,7 +23,6 @@ pub enum ConstraintViolation {
 }
 
 /// Trajectory policy: monitors all constraints and preferences in a problem.
-#[allow(dead_code)]
 pub struct TrajectoryPolicy {
     /// Hard constraints: violations refuse the plan.
     hard_monitors: Vec<(String, Box<dyn ConstraintMonitor>)>,
@@ -86,17 +85,18 @@ impl TrajectoryPolicy {
         quant_domain: &QuantifierDomain,
         derived_predicates: &[GroundDerivedPredicate],
     ) -> Result<usize, ConstraintViolation> {
+        let input = MonitorStepInput {
+            prev_state,
+            action_taken,
+            next_state,
+            fn_values,
+            quant_domain,
+            derived_predicates,
+        };
+
         // Update hard constraint monitors
         for (idx, (_, monitor)) in self.hard_monitors.iter().enumerate() {
-            let new_state = monitor.step(
-                self.hard_states[idx],
-                prev_state,
-                action_taken,
-                next_state,
-                fn_values,
-                quant_domain,
-                derived_predicates,
-            );
+            let new_state = monitor.step(self.hard_states[idx], &input);
             self.hard_states[idx] = new_state;
 
             // Hard constraint violated -> refuse plan
@@ -109,15 +109,7 @@ impl TrajectoryPolicy {
 
         // Update soft preference monitors
         for (idx, (_, monitor)) in self.soft_monitors.iter().enumerate() {
-            let new_state = monitor.step(
-                self.soft_states[idx],
-                prev_state,
-                action_taken,
-                next_state,
-                fn_values,
-                quant_domain,
-                derived_predicates,
-            );
+            let new_state = monitor.step(self.soft_states[idx], &input);
             self.soft_states[idx] = new_state;
 
             // Count violations

@@ -87,6 +87,9 @@ impl FactStore {
     /// probe. Correct with or without a frozen filter.
     #[must_use]
     pub fn contains(&self, pred: SymId, args: &[SymId]) -> bool {
+        if self.is_empty() {
+            return false;
+        }
         let ids: Vec<u32> = args.iter().map(|s| s.0).collect();
         if let Some(f) = &self.filter {
             if !f.contains(atom_key(pred.0, &ids)) {
@@ -106,14 +109,8 @@ impl FactStore {
     }
 
     /// Number of facts stored for `pred`.
-    ///
-    /// Pre-existing dead-code under `make check`/`make clippy`'s
-    /// `RUSTFLAGS=-D warnings` (Makefile.toml's `[env]` section): `FactStore`
-    /// is a private, un-re-exported type (`mod facts;` not `pub mod facts;`
-    /// in `ground/mod.rs`), and only this module's own `#[cfg(test)]` tests
-    /// call this today. Kept as real public-API surface, not removed.
+    #[cfg(test)]
     #[must_use]
-    #[allow(dead_code)]
     pub fn arity_count(&self, pred: SymId) -> usize {
         self.by_pred.get(&pred.0).map_or(0, BTreeSet::len)
     }
@@ -124,18 +121,15 @@ impl FactStore {
         self.len
     }
 
-    /// Whether the store holds no atoms. See [`Self::arity_count`]'s doc
-    /// comment for why this is `#[allow(dead_code)]`.
+    /// Whether the store holds no atoms.
     #[must_use]
-    #[allow(dead_code)]
     pub fn is_empty(&self) -> bool {
         self.len == 0
     }
 
-    /// Whether the fast filter has been built. See [`Self::arity_count`]'s
-    /// doc comment for why this is `#[allow(dead_code)]`.
+    /// Whether the fast filter has been built.
+    #[cfg(test)]
     #[must_use]
-    #[allow(dead_code)]
     pub fn is_frozen(&self) -> bool {
         self.filter.is_some()
     }
@@ -153,10 +147,15 @@ mod tests {
         let l1 = d.intern("loc1");
         let l2 = d.intern("loc2");
         let mut s = FactStore::new();
+        assert!(s.is_empty());
+        assert!(!s.contains(at, &[l1]));
         assert!(s.insert(at, &[l1]));
+        assert!(!s.is_empty());
         assert!(!s.insert(at, &[l1]), "duplicate insert must be a no-op");
         assert!(s.insert(at, &[l2]));
         assert_eq!(s.len(), 2);
+        assert_eq!(s.arity_count(at), 2);
+        assert_eq!(s.arity_count(d.intern("unused")), 0);
         assert!(s.contains(at, &[l1]));
         assert!(!s.contains(at, &[d.intern("loc3")]));
     }

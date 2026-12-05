@@ -80,22 +80,17 @@ impl Dict {
 
     /// Number of distinct interned strings.
     ///
-    /// Pre-existing dead-code under `make check`/`make clippy`'s
-    /// `RUSTFLAGS=-D warnings` (Makefile.toml's `[env]` section): only
-    /// this module's own `#[cfg(test)]` tests call it today (`Dict` is a
-    /// private, un-re-exported type, `mod dict;` not `pub mod dict;` in
-    /// `ground/mod.rs`) — real public-API surface kept for symmetry with
-    /// `is_empty`/other interning-table types in this crate, not removed.
+    /// Test-only until a non-test caller in `crate::ground` needs it (`mod dict`
+    /// is private to `ground`).
+    #[cfg(test)]
     #[must_use]
-    #[allow(dead_code)]
     pub fn len(&self) -> usize {
         self.terms.len()
     }
 
-    /// Whether the dictionary is empty. See [`Self::len`]'s doc comment for
-    /// why this is `#[allow(dead_code)]`.
+    /// Whether the dictionary is empty.
+    #[cfg(test)]
     #[must_use]
-    #[allow(dead_code)]
     pub fn is_empty(&self) -> bool {
         self.terms.is_empty()
     }
@@ -108,9 +103,11 @@ mod tests {
     #[test]
     fn intern_is_idempotent_and_dense() {
         let mut d = Dict::new();
+        assert!(d.is_empty());
         let a = d.intern("move");
         let b = d.intern("at");
         let c = d.intern("move"); // duplicate
+        assert!(!d.is_empty());
         assert_eq!(a, c, "duplicate must return same id");
         assert_ne!(a, b);
         assert_eq!(a, SymId(0));

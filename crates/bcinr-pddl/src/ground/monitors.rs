@@ -74,6 +74,17 @@ impl MonitorState {
     }
 }
 
+/// Inputs for a single [`ConstraintMonitor::step`] transition.
+#[derive(Clone, Copy)]
+pub struct MonitorStepInput<'a> {
+    pub prev_state: &'a BTreeSet<Pddl8GroundAtom>,
+    pub action_taken: Option<&'a str>,
+    pub next_state: &'a BTreeSet<Pddl8GroundAtom>,
+    pub fn_values: &'a HashMap<String, f64>,
+    pub quant_domain: &'a QuantifierDomain,
+    pub derived_predicates: &'a [GroundDerivedPredicate],
+}
+
 /// A monitor processes (M_t, S_t, a_t, S_{t+1}) and produces M_{t+1}.
 ///
 /// `M_t` is the monitor's internal state (what happened before this step).
@@ -81,20 +92,8 @@ impl MonitorState {
 /// `a_t` is the action executed (None if a timed initial literal event).
 /// `S_{t+1}` is the state after the action.
 pub trait ConstraintMonitor: Send + Sync {
-    /// Process a single step: M_t + (S_t, a_t, S_{t+1}) -> (M_{t+1}, outcome).
-    ///
-    /// Returns the new monitor state and the outcome.
-    #[allow(clippy::too_many_arguments)]
-    fn step(
-        &self,
-        monitor_state: MonitorState,
-        prev_state: &BTreeSet<Pddl8GroundAtom>,
-        action_taken: Option<&str>, // None = timed initial literal
-        next_state: &BTreeSet<Pddl8GroundAtom>,
-        fn_values: &HashMap<String, f64>,
-        quant_domain: &QuantifierDomain,
-        derived_predicates: &[GroundDerivedPredicate],
-    ) -> MonitorState;
+    /// Process a single step: M_t + (S_t, a_t, S_{t+1}) -> M_{t+1}.
+    fn step(&self, monitor_state: MonitorState, input: &MonitorStepInput<'_>) -> MonitorState;
 
     /// Whether the trajectory ending with this monitor still in
     /// `MonitorState::Pending` counts as satisfied, not violated.
@@ -131,16 +130,7 @@ impl ConstraintMonitor for AlwaysMonitor {
         true
     }
 
-    fn step(
-        &self,
-        monitor_state: MonitorState,
-        _prev_state: &BTreeSet<Pddl8GroundAtom>,
-        _action_taken: Option<&str>,
-        next_state: &BTreeSet<Pddl8GroundAtom>,
-        fn_values: &HashMap<String, f64>,
-        quant_domain: &QuantifierDomain,
-        _derived_predicates: &[GroundDerivedPredicate],
-    ) -> MonitorState {
+    fn step(&self, monitor_state: MonitorState, input: &MonitorStepInput<'_>) -> MonitorState {
         // Once satisfied, always remains satisfied (but check each step)
         if monitor_state == MonitorState::Satisfied {
             return MonitorState::Satisfied;
@@ -151,7 +141,12 @@ impl ConstraintMonitor for AlwaysMonitor {
         }
 
         // Check if condition holds in the new state
-        if eval_condition(&self.condition, next_state, fn_values, quant_domain) {
+        if eval_condition(
+            &self.condition,
+            input.next_state,
+            input.fn_values,
+            input.quant_domain,
+        ) {
             MonitorState::Pending // Keep checking
         } else {
             MonitorState::Violated
@@ -171,23 +166,19 @@ impl SometimeMonitor {
 }
 
 impl ConstraintMonitor for SometimeMonitor {
-    fn step(
-        &self,
-        monitor_state: MonitorState,
-        _prev_state: &BTreeSet<Pddl8GroundAtom>,
-        _action_taken: Option<&str>,
-        next_state: &BTreeSet<Pddl8GroundAtom>,
-        fn_values: &HashMap<String, f64>,
-        quant_domain: &QuantifierDomain,
-        _derived_predicates: &[GroundDerivedPredicate],
-    ) -> MonitorState {
+    fn step(&self, monitor_state: MonitorState, input: &MonitorStepInput<'_>) -> MonitorState {
         // Once satisfied, always satisfied
         if monitor_state == MonitorState::Satisfied {
             return MonitorState::Satisfied;
         }
 
         // Check if condition holds in the new state
-        if eval_condition(&self.condition, next_state, fn_values, quant_domain) {
+        if eval_condition(
+            &self.condition,
+            input.next_state,
+            input.fn_values,
+            input.quant_domain,
+        ) {
             MonitorState::Satisfied
         } else {
             MonitorState::Pending
@@ -217,16 +208,7 @@ impl ConstraintMonitor for AtMostOnceMonitor {
         true
     }
 
-    fn step(
-        &self,
-        monitor_state: MonitorState,
-        prev_state: &BTreeSet<Pddl8GroundAtom>,
-        _action_taken: Option<&str>,
-        next_state: &BTreeSet<Pddl8GroundAtom>,
-        fn_values: &HashMap<String, f64>,
-        quant_domain: &QuantifierDomain,
-        _derived_predicates: &[GroundDerivedPredicate],
-    ) -> MonitorState {
+    fn step(&self, monitor_state: MonitorState, input: &MonitorStepInput<'_>) -> MonitorState {
         // NOT `is_terminal()`: `Satisfied` is not absorbing for this monitor.
         // One occurrence satisfies `at-most-once`; a *second* must violate it,
         // so the `Satisfied` arm below has to stay reachable. Guarding on
@@ -239,8 +221,18 @@ impl ConstraintMonitor for AtMostOnceMonitor {
             return monitor_state;
         }
 
-        let _prev_holds = eval_condition(&self.condition, prev_state, fn_values, quant_domain);
-        let next_holds = eval_condition(&self.condition, next_state, fn_values, quant_domain);
+        let _prev_holds = eval_condition(
+            &self.condition,
+            input.prev_state,
+            input.fn_values,
+            input.quant_domain,
+        );
+        let next_holds = eval_condition(
+            &self.condition,
+            input.next_state,
+            input.fn_values,
+            input.quant_domain,
+        );
 
         match monitor_state {
             MonitorState::Pending => {
@@ -293,24 +285,23 @@ impl ConstraintMonitor for SometimeBeforeMonitor {
         true
     }
 
-    fn step(
-        &self,
-        monitor_state: MonitorState,
-        _prev_state: &BTreeSet<Pddl8GroundAtom>,
-        _action_taken: Option<&str>,
-        next_state: &BTreeSet<Pddl8GroundAtom>,
-        fn_values: &HashMap<String, f64>,
-        quant_domain: &QuantifierDomain,
-        _derived_predicates: &[GroundDerivedPredicate],
-    ) -> MonitorState {
+    fn step(&self, monitor_state: MonitorState, input: &MonitorStepInput<'_>) -> MonitorState {
         if monitor_state.is_terminal() {
             return monitor_state;
         }
 
-        let after_holds =
-            eval_condition(&self.condition_after, next_state, fn_values, quant_domain);
-        let before_holds =
-            eval_condition(&self.condition_before, next_state, fn_values, quant_domain);
+        let after_holds = eval_condition(
+            &self.condition_after,
+            input.next_state,
+            input.fn_values,
+            input.quant_domain,
+        );
+        let before_holds = eval_condition(
+            &self.condition_before,
+            input.next_state,
+            input.fn_values,
+            input.quant_domain,
+        );
 
         if after_holds && monitor_state == MonitorState::Pending {
             // c2 holds but we haven't seen c1 yet -> violated
@@ -352,16 +343,7 @@ impl ConstraintMonitor for SometimeAfterMonitor {
         true
     }
 
-    fn step(
-        &self,
-        monitor_state: MonitorState,
-        _prev_state: &BTreeSet<Pddl8GroundAtom>,
-        _action_taken: Option<&str>,
-        next_state: &BTreeSet<Pddl8GroundAtom>,
-        fn_values: &HashMap<String, f64>,
-        quant_domain: &QuantifierDomain,
-        _derived_predicates: &[GroundDerivedPredicate],
-    ) -> MonitorState {
+    fn step(&self, monitor_state: MonitorState, input: &MonitorStepInput<'_>) -> MonitorState {
         // NOT `is_terminal()`: `Satisfied` is not absorbing. `(sometime-after
         // phi psi)` is a universal over every occurrence of `phi`, so a later
         // `phi` with no following `psi` must violate even after an earlier
@@ -370,10 +352,18 @@ impl ConstraintMonitor for SometimeAfterMonitor {
             return monitor_state;
         }
 
-        let before_holds =
-            eval_condition(&self.condition_before, next_state, fn_values, quant_domain);
-        let after_holds =
-            eval_condition(&self.condition_after, next_state, fn_values, quant_domain);
+        let before_holds = eval_condition(
+            &self.condition_before,
+            input.next_state,
+            input.fn_values,
+            input.quant_domain,
+        );
+        let after_holds = eval_condition(
+            &self.condition_after,
+            input.next_state,
+            input.fn_values,
+            input.quant_domain,
+        );
 
         // `Violated` is the "trigger seen, response outstanding" marker. It is
         // non-terminal and recoverable: a later `psi` discharges it. Keeping it

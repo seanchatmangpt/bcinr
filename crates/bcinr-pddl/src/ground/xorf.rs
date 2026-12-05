@@ -188,14 +188,8 @@ impl XorFilter {
 
     /// Fingerprint-array footprint in bytes — the whole filter minus a
     /// constant header. Useful for reporting compactness.
-    ///
-    /// Pre-existing dead-code under `make check`/`make clippy`'s
-    /// `RUSTFLAGS=-D warnings` (Makefile.toml's `[env]` section): `XorFilter`
-    /// is a private, un-re-exported type (`mod xorf;` not `pub mod xorf;`
-    /// in `ground/mod.rs`) and nothing calls this yet outside a doc comment
-    /// claim. Kept as real public-API surface, not removed.
+    #[cfg(test)]
     #[must_use]
-    #[allow(dead_code)]
     pub fn byte_len(&self) -> usize {
         self.fingerprints.len()
     }
@@ -211,6 +205,7 @@ mod tests {
             .map(|i| i.wrapping_mul(0x9E37_79B9_7F4A_7C15))
             .collect();
         let f = XorFilter::build(&keys);
+        assert!(f.byte_len() >= keys.len());
         for &k in &keys {
             assert!(f.contains(k), "member {k} must be reported present");
         }
@@ -239,6 +234,7 @@ mod tests {
     #[test]
     fn empty_filter_contains_nothing() {
         let f = XorFilter::build(&[]);
+        assert_eq!(f.byte_len(), 3);
         assert!(!f.contains(0));
         assert!(!f.contains(12345));
     }
