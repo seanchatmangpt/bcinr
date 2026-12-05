@@ -74,6 +74,13 @@ required-features = ["alloc"]
 name = "power_error_bound"
 required-features = ["alloc"]
 
+# Imports `std` / has inner `#![cfg(feature = "std")]`; gated here so a default
+# build reports it skipped instead of compiling a 0-test false-green binary.
+[[test]]
+name = "production_replay_receipt"
+path = "tests/production_replay_receipt.rs"
+required-features = ["std"]
+
 [[test]]
 name = "runtime_semantic_classification"
 required-features = ["alloc"]

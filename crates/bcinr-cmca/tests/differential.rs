@@ -10,7 +10,7 @@
     feature = "mutant_5"
 )))]
 
-mod reference;
+mod common;
 
 use bcinr_cmca::allocator::{
     allocate, AdaptiveUpdate, AdmittedControlState, CertificateReceipt, CertifiedLearning,
@@ -21,7 +21,7 @@ use bcinr_cmca::projections::consequence_mass::case_studies::{
     LensSpec, PackedSemanticState, K, N, Q,
 };
 use bcinr_cmca::projections::stability_profile::CERTIFICATE_DIGEST;
-use reference::allocate_f64;
+use common::reference::*;
 
 use proptest::prelude::*;
 
@@ -706,7 +706,7 @@ proptest! {
         // escort over.
         let mut node_masses_env = [[0.0f64; N]; K];
         for i in 0..N {
-            let m = reference::compute_measures_f64(&states[i]);
+            let m = compute_measures_f64(&states[i]);
             for k in 0..K {
                 node_masses_env[k][i] = m[k].clamp(0.0001, 1000.0);
             }

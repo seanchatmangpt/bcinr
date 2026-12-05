@@ -604,21 +604,287 @@ fn eta_above_one_underflows_the_explore_floor_blend_subtraction() {
     );
 }
 
-/// Documentation-as-test: records the D1 finding that all five surfaces
-/// have zero production callers today. This is the test to update (not
-/// silently delete) if any of them ever gains a real caller -- the point
-/// is to make that fact loud when it changes, not to prevent it.
+fn collect_rs_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    let mut entries: Vec<_> = std::fs::read_dir(dir)
+        .unwrap_or_else(|e| panic!("failed to read {}: {e}", dir.display()))
+        .map(|entry| entry.expect("dir entry").path())
+        .collect();
+    entries.sort();
+    for path in entries {
+        if path.is_dir() {
+            collect_rs_files(&path, out);
+        } else if path.extension().and_then(|s| s.to_str()) == Some("rs") {
+            out.push(path);
+        }
+    }
+}
+
+/// Strips comments, string/char literals, and `#[cfg(test)]` items from Rust
+/// source so a caller scan sees only non-test production tokens.
+fn strip_non_production_rust(src: &str) -> String {
+    let bytes = src.as_bytes();
+    let len = bytes.len();
+    let mut no_comments_or_strings = Vec::with_capacity(len);
+    let mut i = 0;
+
+    while i < len {
+        // Line comment
+        if i + 1 < len && bytes[i] == b'/' && bytes[i + 1] == b'/' {
+            while i < len && bytes[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        // Nested block comment
+        if i + 1 < len && bytes[i] == b'/' && bytes[i + 1] == b'*' {
+            let mut depth = 1usize;
+            i += 2;
+            while i < len && depth > 0 {
+                if i + 1 < len && bytes[i] == b'/' && bytes[i + 1] == b'*' {
+                    depth += 1;
+                    i += 2;
+                } else if i + 1 < len && bytes[i] == b'*' && bytes[i + 1] == b'/' {
+                    depth -= 1;
+                    i += 2;
+                } else {
+                    if bytes[i] == b'\n' {
+                        no_comments_or_strings.push(b'\n');
+                    }
+                    i += 1;
+                }
+            }
+            no_comments_or_strings.push(b' ');
+            continue;
+        }
+        // Raw string literal: r"..." or r#"..."# (and br...)
+        let raw_start = if bytes[i] == b'r' {
+            Some(i + 1)
+        } else if i + 1 < len && bytes[i] == b'b' && bytes[i + 1] == b'r' {
+            Some(i + 2)
+        } else {
+            None
+        };
+        if let Some(mut j) = raw_start {
+            let prev_is_ident = i > 0 && (bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_');
+            if !prev_is_ident {
+                let mut hashes = 0usize;
+                while j < len && bytes[j] == b'#' {
+                    hashes += 1;
+                    j += 1;
+                }
+                if j < len && bytes[j] == b'"' {
+                    i = j + 1;
+                    while i < len {
+                        if bytes[i] == b'"'
+                            && i + hashes < len
+                            && bytes[i + 1..=i + hashes].iter().all(|&b| b == b'#')
+                        {
+                            i += 1 + hashes;
+                            break;
+                        }
+                        if bytes[i] == b'\n' {
+                            no_comments_or_strings.push(b'\n');
+                        }
+                        i += 1;
+                    }
+                    no_comments_or_strings.push(b' ');
+                    continue;
+                }
+            }
+        }
+        // Normal string literal
+        if bytes[i] == b'"' {
+            i += 1;
+            while i < len {
+                if bytes[i] == b'\\' {
+                    i += 2;
+                    continue;
+                }
+                if bytes[i] == b'"' {
+                    i += 1;
+                    break;
+                }
+                if bytes[i] == b'\n' {
+                    no_comments_or_strings.push(b'\n');
+                }
+                i += 1;
+            }
+            no_comments_or_strings.push(b' ');
+            continue;
+        }
+        // Char literal (avoid matching lifetimes like `'a`)
+        if bytes[i] == b'\'' {
+            if i + 2 < len && bytes[i + 1] != b'\\' && bytes[i + 2] == b'\'' {
+                i += 3;
+                no_comments_or_strings.push(b' ');
+                continue;
+            }
+            if i + 3 < len && bytes[i + 1] == b'\\' && bytes[i + 3] == b'\'' {
+                i += 4;
+                no_comments_or_strings.push(b' ');
+                continue;
+            }
+        }
+
+        no_comments_or_strings.push(bytes[i]);
+        i += 1;
+    }
+
+    let cleaned = String::from_utf8(no_comments_or_strings).expect("valid utf-8 source");
+    let mut out = String::with_capacity(cleaned.len());
+    let mut rest = cleaned.as_str();
+    while let Some(pos) = rest.find("#[cfg(test)]") {
+        out.push_str(&rest[..pos]);
+        let after_attr = &rest[pos + "#[cfg(test)]".len()..];
+        let mut brace_depth = 0usize;
+        let mut saw_brace = false;
+        let mut skip_bytes = after_attr.len();
+        for (idx, ch) in after_attr.char_indices() {
+            match ch {
+                '{' => {
+                    brace_depth += 1;
+                    saw_brace = true;
+                }
+                '}' => {
+                    brace_depth = brace_depth.saturating_sub(1);
+                    if saw_brace && brace_depth == 0 {
+                        skip_bytes = idx + ch.len_utf8();
+                        break;
+                    }
+                }
+                ';' if !saw_brace => {
+                    skip_bytes = idx + ch.len_utf8();
+                    break;
+                }
+                _ => {}
+            }
+        }
+        rest = &after_attr[skip_bytes..];
+    }
+    out.push_str(rest);
+    out
+}
+
+fn production_call_files(src_root: &std::path::Path, fn_name: &str) -> Vec<String> {
+    let mut files = Vec::new();
+    collect_rs_files(src_root, &mut files);
+    let mut callers = Vec::new();
+
+    for path in files {
+        let content = std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()));
+        let prod = strip_non_production_rust(&content);
+        let bytes = prod.as_bytes();
+        let needle = fn_name.as_bytes();
+        let mut found_call = false;
+        let mut idx = 0;
+
+        while let Some(rel) = prod[idx..].find(fn_name) {
+            let start = idx + rel;
+            let end = start + needle.len();
+            let left_ok =
+                start == 0 || !(bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'_');
+            let right_ok =
+                end == bytes.len() || !(bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_');
+            if left_ok && right_ok {
+                let mut after = end;
+                while after < bytes.len() && bytes[after].is_ascii_whitespace() {
+                    after += 1;
+                }
+                if after < bytes.len() && bytes[after] == b'(' {
+                    // Exclude the function definition `fn <fn_name>(` itself.
+                    let before_trimmed = prod[..start].trim_end();
+                    let is_def = before_trimmed.ends_with("fn")
+                        && (before_trimmed.len() == 2
+                            || !(before_trimmed.as_bytes()[before_trimmed.len() - 3]
+                                .is_ascii_alphanumeric()
+                                || before_trimmed.as_bytes()[before_trimmed.len() - 3] == b'_'));
+                    if !is_def {
+                        found_call = true;
+                        break;
+                    }
+                }
+            }
+            idx = end;
+        }
+
+        if found_call {
+            let rel_path = path
+                .strip_prefix(src_root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            callers.push(rel_path);
+        }
+    }
+
+    callers
+}
+
+/// Executable inventory of production callers inside `crates/bcinr-cmca/src/`
+/// for the five D1 numeric surfaces. Updated from the original BCINR-CMCA-D
+/// empty-body placeholder (`all_five_surfaces_have_no_production_caller_as_of_bcinr_cmca_d`)
+/// because `allocator::allocate` gained two CLI callers in `src/bin/`
+/// (`cmca_allocate_cli.rs` and `cmca_rank_cli.rs`), and sibling workspace
+/// crates (`bcinr-powl`, `bcinr-pddl`) now call `cascade::consequence_mass` /
+/// `consequence_mass_traced`. Any new production caller inside
+/// `crates/bcinr-cmca/src/` will fail this test loudly.
 #[test]
-fn all_five_surfaces_have_no_production_caller_as_of_bcinr_cmca_d() {
-    // No executable assertion is possible for "no caller exists anywhere
-    // in the workspace" from inside a single crate's test binary -- that
-    // claim was established by a workspace-wide grep during BCINR-CMCA-D's
-    // planning phase, not by anything this test can check at runtime.
-    // This test exists so the claim has a permanent, named location in the
-    // test suite rather than living only in a plan file or commit message.
-    //
-    // Surfaces confirmed production-caller-free as of this checkpoint:
-    // cascade::escort_weight, cascade::consequence_mass/_traced,
-    // allocator::allocate/allocate_in, allocator::power,
-    // escort::escort_distribution.
+fn production_callers_in_crate_src_for_the_five_surfaces_match_inventory() {
+    let src_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+
+    // 1. cascade::escort_weight: only called internally by escort.rs.
+    assert_eq!(
+        production_call_files(&src_root, "escort_weight"),
+        vec!["escort.rs".to_string()],
+        "unexpected production caller of cascade::escort_weight in bcinr-cmca/src"
+    );
+
+    // 2. cascade::consequence_mass / consequence_mass_traced: zero callers
+    //    inside bcinr-cmca/src (workspace callers live in bcinr-powl and bcinr-pddl).
+    assert_eq!(
+        production_call_files(&src_root, "consequence_mass"),
+        Vec::<String>::new(),
+        "unexpected production caller of cascade::consequence_mass in bcinr-cmca/src"
+    );
+    assert_eq!(
+        production_call_files(&src_root, "consequence_mass_traced"),
+        Vec::<String>::new(),
+        "unexpected production caller of cascade::consequence_mass_traced in bcinr-cmca/src"
+    );
+
+    // 3. allocator::allocate / allocate_in: allocate_in is only called by
+    //    allocator::allocate itself; allocate is called by the two CLI binaries.
+    assert_eq!(
+        production_call_files(&src_root, "allocate_in"),
+        vec!["allocator/mod.rs".to_string()],
+        "unexpected production caller of allocator::allocate_in in bcinr-cmca/src"
+    );
+    assert_eq!(
+        production_call_files(&src_root, "allocate"),
+        vec![
+            "bin/cmca_allocate_cli.rs".to_string(),
+            "bin/cmca_rank_cli.rs".to_string(),
+        ],
+        "unexpected production caller of allocator::allocate in bcinr-cmca/src"
+    );
+
+    // 4. allocator::power: only called by escort.rs.
+    assert_eq!(
+        production_call_files(&src_root, "power"),
+        vec!["escort.rs".to_string()],
+        "unexpected production caller of allocator::power in bcinr-cmca/src"
+    );
+
+    // 5. escort::escort_distribution: zero callers in bcinr-cmca/src.
+    assert_eq!(
+        production_call_files(&src_root, "escort_distribution"),
+        Vec::<String>::new(),
+        "unexpected production caller of escort::escort_distribution in bcinr-cmca/src"
+    );
+    assert_eq!(
+        production_call_files(&src_root, "escort_distribution_with_confidence"),
+        vec!["escort.rs".to_string()],
+        "unexpected production caller of escort::escort_distribution_with_confidence in bcinr-cmca/src"
+    );
 }
