@@ -5,9 +5,9 @@ Standing: PASS
 ## Identity
 - Path: `/Users/sac/bcinr`
 - Branch at generation: bench/rdtsc-tick-tables
-- HEAD: 45a3beab0522f1c449a6237630cb370f1383fec7
-- Tracked files: 1673
-- Tracked docs markdown: 188
+- HEAD: a24f3c00719760995d57479f30d30283600e86ef
+- Tracked files: 1519
+- Tracked docs markdown: 189
 
 ## Build manifests (tracked at the commit above)
 - `Cargo.toml`
@@ -18,28 +18,26 @@ Standing: PASS
 - `README.md`
 
 ## Top-level layout (tracked file counts)
-- `.`: 205
+- `.`: 75
 - `.cargo`: 1
 - `.chatmangpt`: 1
 - `.ggen`: 4
 - `.ggen-v2`: 2
-- `.github`: 8
+- `.github`: 7
 - `.sa2a`: 1
 - `benchmarks`: 1
 - `book`: 1
 - `crates`: 1107
-- `docs`: 189
-- `fuzz`: 3
+- `docs`: 190
 - `ggen`: 17
 - `lean`: 1
-- `observatory-ui`: 20
 - `ocel`: 5
 - `ontology`: 4
 - `oracles`: 9
 - `queries`: 11
 - `receipts`: 4
 - `release`: 1
-- `scripts`: 5
+- `scripts`: 4
 - `templates`: 8
 - `tools`: 38
 - `web`: 27
