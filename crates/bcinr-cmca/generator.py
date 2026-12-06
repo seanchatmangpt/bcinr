@@ -270,7 +270,7 @@ def main():
     lenses = [lens for lens, cls in classes.items() if cls == 'cmca:Lens']
     lens_indices = {lens: properties.get(lens, {}).get('cmca:lensIndex', 0) for lens in lenses}
     lens_exponents = {lens: properties.get(lens, {}).get('cmca:lensExponent', 0.0) for lens in lenses}
-    sorted_lenses = sorted(lenses, key=lambda l: (int(lens_indices[l]), l))
+    sorted_lenses = sorted(lenses, key=lambda lens: (int(lens_indices[lens]), lens))
     Q = len(sorted_lenses)
     if Q > Q_MAX:
         raise ValueError("CMCA_LENS_COUNT_EXCEEDED")
@@ -321,7 +321,7 @@ def main():
     constants_lines = []
     
     # Digests
-    constants_lines.append(f'pub const GENERATOR_VERSION: &str = "v1.1.0";')
+    constants_lines.append('pub const GENERATOR_VERSION: &str = "v1.1.0";')
     constants_lines.append(f'pub const RDF_INPUT_DIGEST: &str = "{input_digest}";')
     constants_lines.append(f'pub const GENERATOR_SOURCE_DIGEST: &str = "{generator_digest}";')
     
